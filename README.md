@@ -12,7 +12,7 @@ Lịch tuần và tháng, công việc, mục tiêu năm, tài chính, ghi chú,
 
 [Tải trang chủ đảo bốn mùa mẫu](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Island.html) · [Các phiên bản và mã SHA-256](https://github.com/ntan07-cmd/planora-releases/releases)
 
-Planora 6.2.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
+Planora 6.2.1 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
 
 ## Cài đặt
 
@@ -32,6 +32,7 @@ Không đặt mật khẩu, khóa API hay thông tin cần bảo mật trên tra
 - Trên Mac, dữ liệu nằm trong `~/Library/Application Support/Planora/Data/`. Trên Windows, mở `%LOCALAPPDATA%\Planora\Data\`.
 - Chọn **Cài đặt → Sao lưu kèm tệp** để lưu bản .ntvault. Giữ riêng tệp HTML và mật khẩu tại thời điểm sao lưu. Chuyển từ bản web bằng cách xuất .ntvault rồi dùng **Khôi phục từ bản sao lưu** khi đăng nhập. Khôi phục sẽ thay thế dữ liệu trong kho đích.
 - Sau lần đăng nhập thành công, có thể đặt lại mật khẩu bằng xác thực trên chính tài khoản hệ điều hành nếu đã lưu được khóa khôi phục. Windows cần Windows 11 và Windows Hello. Các bản sao lưu cũ vẫn cần mật khẩu cũ.
+- Từ 6.2.1, mặc định trong **Cài đặt → Trợ lý AI** là OpenRouter với `qwen/qwen4-35b-a3b`. Cần khóa OpenRouter nếu muốn gọi model này. Planora ưu tiên giá thấp và giới hạn giá mỗi triệu token ở 0,04 USD đầu vào và 0,25 USD đầu ra. Nếu API không đáp ứng, ứng dụng dùng quy tắc trên máy. Bạn vẫn có thể chọn OpenAI, Gemini hoặc model riêng.
 - Kết nối AI là tùy chọn. Khi bật, các dữ liệu cần phân tích sẽ được gửi tới nhà cung cấp đã chọn. Ứng dụng không thực hiện chuyển khoản.
 - Nếu đang dùng 6.1.1 hoặc cũ hơn, chọn **Sao lưu và xem bản tải**, chọn **Đăng xuất và thoát**, rồi cài 6.2.0 thủ công một lần. Giữ thư mục dữ liệu và trang chủ hiện tại.
 - Từ 6.2.0 Stable, chọn **Cập nhật** khi có phiên bản mới. Planora tự tải, kiểm tra SHA-256, sao lưu dữ liệu và trang chủ, cài đặt rồi mở lại. Bạn có thể hủy khi đang tải. Hãy lưu bản nháp và đóng các hộp thoại trước. Khi ứng dụng mở lại, nhập mật khẩu để tiếp tục.

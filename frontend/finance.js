@@ -48,10 +48,27 @@ function financialInput(d){
  return {thu:s.income,chi:s.spent,daTietKiem:s.saved,daTraNo:s.paid,tienHienCo:s.cash,chiPhiConLai:s.fixed,sinhHoat:s.living,soNgay:s.days,conDu:s.pool,thieu:s.short,tiLeTietKiemMongMuon:d.budget.ratio,thieuSinhHoat:s.dailyGap,chiDuAn:sumType(s.current,'dev'),toiThieuConLai:s.minimum,soTienDaTraThem:s.extraPaid,no:s.debts.map((b,i)=>({ma:'D'+(i+1),conNo:b.balance,laiNam:b.rate,toithieu:b.required,quaHan:b.past,ngayHan:Math.min(b.due,day(end(today())))})).filter(b=>b.conNo),ngayHienTai:day(today())}
 }
 const providers={
- OpenRouter:['https://openrouter.ai/api/v1/chat/completions','openai/gpt-6-luna'],
+ OpenRouter:['https://openrouter.ai/api/v1/chat/completions','qwen/qwen4-35b-a3b'],
  OpenAI:['https://api.openai.com/v1/responses','gpt-6-luna'],
  Gemini:['https://generativelanguage.googleapis.com/v1beta/openai/chat/completions','gemini-3.5-flash-lite'],
  custom:['','']
+}
+// Only the OpenRouter preset opts in to its routing and structured output parameters.
+function budgetRouter(cfg){
+ return cfg.provider==='OpenRouter'&&cfg.model==='qwen/qwen4-35b-a3b'
+}
+function routerFormat(task,limit){
+ const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false})
+ const str={type:'string'},num={type:'integer'}
+ const item=object({type:{type:'string',enum:['work','study','exam','task','goal','income','expense','save','dev']},
+  name:str,date:str,time:str,until:str,priority:{type:'string',enum:['normal','high']},note:str,group:str,amount:num})
+ const schema=task==='quick'?object({items:{type:'array',items:item}}):
+  object({savePercent:num,order:{type:'array',items:str},reason:str})
+ return {
+  provider:{sort:'price',require_parameters:true,max_price:{prompt:0.04,completion:0.25}},
+  reasoning:{effort:'none'},temperature:0.1,max_tokens:limit,
+  response_format:{type:'json_schema',json_schema:{name:'planora_'+task,strict:true,schema}}
+ }
 }
 let ai=null,aiBusy=false,aiResult=null,aiError='',lastInput='',controller,aiTimer
 function invalidateAI(){clearTimeout(aiTimer);controller?.abort();controller=null;aiBusy=false;aiResult=null;aiError='';lastInput=''}
@@ -66,14 +83,25 @@ async function requestAI(config,input,signal){
  const instructions='Lập kế hoạch ngân sách VND. Chỉ trả JSON {"savePercent":50,"order":["D1"],"reason":"..."}. savePercent là số nguyên 0-100, tỷ lệ tiết kiệm của phần dư, bám sát mong muốn nhưng có thể điều chỉnh theo lãi suất, khả năng thanh toán. Đã giữ chi phí, tiền sinh hoạt và nợ tối thiểu. order liệt kê đúng một lần mỗi mã nợ đang mở, theo thứ tự nên trả thêm. Nếu thiếu tiền thì không phân bổ thêm. Ưu tiên lãi cao cho phần trả thêm sau các khoản tối thiểu. Khi lãi bằng nhau ưu tiên ngày đến hạn sớm hơn. Không tính khoản đã trả lần hai. Khi không còn nợ, tiết kiệm toàn bộ phần dư. reason tối đa 2 câu tiếng Việt giải thích tỷ lệ và thứ tự, không nêu số tiền, không dùng Markdown. Không có lệnh thanh toán. Dữ liệu: '+JSON.stringify(input)
  const native=config.provider==='OpenAI'
  const body=native?{model:config.model,input:instructions,store:false,...(config.model==='gpt-6-luna'?{reasoning:{effort:'none'},max_output_tokens:1200}:{})}:{model:config.model,messages:[{role:'user',content:instructions}],...(config.model==='openai/gpt-6-luna'?{reasoning:{effort:'none'},max_tokens:1200}:{})}
+ if(budgetRouter(config))Object.assign(body,routerFormat('budget',Math.min(1600,360+input.no.length*10)))
  const response=await fetch(config.url,{method:'POST',headers:{'Content-Type':'application/json',...(config.key?{Authorization:'Bearer '+config.key}:{})},redirect:'error',credentials:'omit',body:JSON.stringify(body),signal})
  if(!response.ok)throw Error('HTTP '+response.status)
  const result=await response.json()
  let text=native?result.output?.flatMap(o=>o.content||[]).find(p=>p.type==='output_text')?.text:result.choices?.[0]?.message?.content
  if(typeof text!=='string')throw Error('Định dạng không hợp lệ')
  const parsed=JSON.parse(text.replace(/^\s*\x60{3}(?:json)?\s*|\s*\x60{3}\s*$/gi,''))
+ if(budgetRouter(config)&&result.choices[0].finish_reason!=='stop')throw Error('Phản hồi chưa hoàn tất.')
  const {savePercent,order,reason}=parsed
  if(!Number.isInteger(savePercent)||savePercent<0||savePercent>100||!Array.isArray(order)||order.length!==input.no.length||new Set(order).size!==order.length||order.some(k=>!input.no.some(x=>x.ma===k))||typeof reason!=='string'||!reason.trim()||reason.length>1500)throw Error('Định dạng không hợp lệ')
+ if(budgetRouter(config)){
+  // A syntactically valid answer may still contradict the requested debt order.
+  const codes=new Map(input.no.map(d=>[d.ma,d]))
+  for(let i=1;i<order.length;i++){
+   const a=codes.get(order[i-1]),b=codes.get(order[i])
+   if(a.laiNam<b.laiNam||a.laiNam===b.laiNam&&a.ngayHan>b.ngayHan)throw Error('Sai thứ tự ưu tiên.')
+  }
+  if(!input.no.length&&savePercent!==100)throw Error('Không có dư nợ.')
+ }
  return {ratio:savePercent,sequence:order,reason:reason.slice(0,360)}
 }
 async function runAI(){

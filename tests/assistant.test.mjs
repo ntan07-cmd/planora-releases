@@ -72,7 +72,7 @@ test('Opt-in AI uses economical models, honors typed date and time, and validate
  assert.equal(answer.how,'AI · ')
  assert.equal(answer.items[0].date,today().slice(0,4)+'-01-03')
  assert.equal(calls,1)
- assert.equal(providers.OpenRouter[1],'openai/gpt-6-luna')
+ assert.equal(providers.OpenRouter[1],'qwen/qwen4-35b-a3b')
  const fake=assistant(d,async()=>Response.json({choices:[{message:{content:JSON.stringify([{type:'income',name:'Sai',date:today(),amount:8900000}])}}]}))
  await assert.rejects(()=>fake.parseQuickAI('Thiết kế 580k',{provider:'OpenRouter'}))
  await assert.rejects(()=>fake.parseQuickAI('Làm báo cáo',{provider:'OpenRouter'}))
@@ -89,4 +89,59 @@ test('Budget context distinguishes invested capital, living shortfall, outstandi
  assert.equal(input.toiThieuConLai,0)
  assert.equal(input.soTienDaTraThem,30000)
  assert(!JSON.stringify(input).includes('PRIVATE'))
+})
+const preset={provider:'OpenRouter',url:providers.OpenRouter[0],model:providers.OpenRouter[1],parse:true}
+function reply(content,finish_reason='stop'){
+ return Response.json({choices:[{message:{content:JSON.stringify(content)},finish_reason}]})
+}
+function checkPreset(body,task){
+ assert.equal(body.model,'qwen/qwen4-35b-a3b')
+ assert.equal(body.reasoning.effort,'none')
+ assert.equal(body.provider.sort,'price')
+ assert.equal(body.provider.require_parameters,true)
+ assert.deepEqual(body.provider.max_price,{prompt:0.04,completion:0.25})
+ assert.equal(body.response_format.type,'json_schema')
+ assert.equal(body.response_format.json_schema.name,'planora_'+task)
+ assert.equal(body.response_format.json_schema.strict,true)
+ assert.equal(body.response_format.json_schema.schema.additionalProperties,false)
+}
+test('OpenRouter preset handles mixed Vietnamese input and preserves typed dates, times and amounts',async()=>{
+ const d=emptyData(),s={ai:preset,calls:[],active:new Set()}
+ const task={type:'task',name:'Soát hồ sơ',amount:0,note:'',group:'',priority:'normal',date:'2001-03-04',time:'',until:''}
+ const items=[task,{...task,type:'work',name:'Họp nhóm',time:'12:30'},{...task,type:'expense',name:'Ăn trưa',amount:65000,date:today()}]
+ let calls=0, sent
+ const fetcher=async(url,init)=>{
+  calls++
+  sent=JSON.parse(init.body)
+  return reply({items})
+ }
+ await quick(s,d,'Thu 2 triệu, ăn trưa 65k',fetcher)
+ assert.equal(calls,0)
+ const result=await quick(s,d,'Soát hồ sơ 3/1; họp nhóm ngày 4/1 lúc 8h30–10h; hôm nay ăn trưa 65k',fetcher)
+ assert.equal(calls,1)
+ checkPreset(sent,'quick')
+ assert.equal(result.how,'AI · ')
+ assert.equal(result.items[0].date,today().slice(0,4)+'-01-03')
+ assert.equal(result.items[1].time,'08:30')
+ assert.equal(result.items[1].until,'10:00')
+ assert.equal(result.items[2].amount,65000)
+ const fake=(rows,finish)=>assistant(d,async()=>reply({items:rows},finish))
+ await assert.rejects(fake([{...items[2],amount:650000}]).parseQuickAI('Ăn trưa 65k',preset))
+ await assert.rejects(fake([task],'length').parseQuickAI('Soát hồ sơ 3/1',preset))
+ const fallback=await quick(s,d,'Soát hồ sơ 3/1',async()=>reply({items:[]}))
+ assert.match(fallback.how,/trên máy/)
+})
+test('Budget preset checks all debt IDs, interest, due dates, and allocation range',async()=>{
+ const input={no:[{ma:'D1',laiNam:10,ngayHan:20},{ma:'D2',laiNam:20,ngayHan:12},{ma:'D3',laiNam:10,ngayHan:10}]}
+ const order=['D2','D3','D1'],good={savePercent:40,reason:'Ưu tiên lãi cao.',order}
+ const ask=(response,cfg=preset)=>assistant(emptyData(),async(url,init)=>{
+  const body=JSON.parse(init.body)
+  if(cfg===preset)checkPreset(body,'budget')
+  else assert(!body.provider&&!body.response_format)
+  return reply(response)
+ }).requestAI(cfg,input)
+ assert.deepEqual((await ask(good)).sequence,order)
+ for(const invalid of [{order:['D2','D2','D1']},{order:['D2','D3','D9']},{order:['D1','D2','D3']},{order:['D2','D1','D3']},{savePercent:101}])
+  await assert.rejects(ask({...good,...invalid}))
+ assert.equal((await ask(good,{...preset,model:'openai/gpt-6-luna'})).ratio,40)
 })
