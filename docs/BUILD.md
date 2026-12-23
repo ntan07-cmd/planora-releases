@@ -1,43 +1,63 @@
-# Dựng Planora Desktop
+# Vận hành Planora Desktop
 
-## Kiểm tra từ bản sao sạch
+## Chọn môi trường
 
-Cần Node.js 24, npm, Python 3.12, curl, unzip và Zig 0.13.0. Mở Terminal trong thư mục mã nguồn.
+| Kênh | Ứng dụng | Khi đẩy thay đổi mã nguồn | Nguồn cập nhật |
+| --- | --- | --- | --- |
+| Dev | Planora Dev | Nhánh main, dev, nhánh tính năng và pull request | Mở GitHub Actions khi bấm kiểm tra, không tự tìm bản phát hành |
+| Beta | Planora Beta | Nhánh beta | Chỉ pre-release dạng v6.1.1-beta.12 có bộ cài Beta đúng nền tảng |
+| Stable | Planora | Nhánh stable | Chỉ bản chính thức mới hơn được đánh dấu Latest, đúng nền tảng |
+
+Không bắt buộc chuyển nhánh. Có thể chọn bất kỳ kênh nào trên cùng một commit của main bằng **Run workflow**. Thay đổi chỉ liên quan tới tài liệu, Markdown và thư mục checksums không kích hoạt build khi push. GitHub Actions tự hủy lần chạy push cũ trên cùng nhánh nếu có thay đổi mới.
+
+Tên ứng dụng trong bảng cũng là tên thư mục dưới `~/Library/Application Support/` trên macOS và `%LOCALAPPDATA%\` trên Windows. Mỗi ứng dụng có thư mục Data chứa SQLite, trang chủ và snapshots. Hồ sơ trình duyệt trên Windows nằm dưới `%APPDATA%` theo cùng tên. Dev nạp trang chủ mẫu lần đầu để có thể chọn **Dùng thử với dữ liệu mẫu**. Beta bắt đầu bằng kho trống. Có thể dùng mẫu Planora-Island.html hoặc nhập trang HTML riêng. Stable giữ đường dẫn cũ.
+
+**Chỉ cài thử Stable trong tài khoản hệ điều hành riêng hoặc máy ảo có dữ liệu giả.** Cài Stable thử vào tài khoản đang dùng Planora sẽ mở kho Stable hiện tại. Không đưa trang chủ cá nhân, khóa API, dữ liệu, nhật ký riêng hoặc tệp sao lưu lên kho công khai hay vào artifact.
+
+## Từ thay đổi đến kiểm thử
+
+1. Chỉnh sửa và đẩy commit cần thử. Khi chuẩn bị phiên bản mới, tăng phiên bản trong package.json và package-lock.json một lần, ví dụ `npm version patch --no-git-tag-version`. Nếu đã tăng phiên bản cho đợt này, giữ nguyên trong các lần thử.
+2. Mở [Actions của Planora](https://github.com/ntan07-cmd/planora-releases/actions/workflows/planora.yml). Chọn lần chạy tự động hoặc bấm **Run workflow**, chọn main, chọn **dev**, **beta** hay **stable** và để trống confirm. Các chế độ này chỉ tạo tệp thử.
+3. Kiểm tra mã commit trong lần chạy và chờ build, test, scan đều xanh. Bước chuẩn bị phát hành được bỏ qua khi chạy thử. Tải **Planora-<kênh>-<số lần chạy>** trong Artifacts, lưu 14 ngày. Báo cáo nằm trong **antivirus-report**. Bỏ qua các tệp trung gian unverified-*.
+4. Giải nén gói tải về. Trong thư mục chứa bộ cài, chạy `shasum -a 256 -c SHA256SUMS.txt` trên Mac hoặc dùng `Get-FileHash -Algorithm SHA256 *.exe` trong PowerShell và đối chiếu với SHA256SUMS.txt.
+5. Cài Beta, nhập trang chủ mẫu, tạo tài khoản thử, thêm lịch, giao dịch và ghi chú có tệp. Thử khóa, mở lại, sao lưu .ntvault và nâng cấp từ Beta cũ lên Beta mới. Đối chiếu số bản ghi và mở tệp đính kèm sau khi nâng cấp. Kiểm tra xác thực hệ điều hành và thử khôi phục trong kho thử độc lập. Kiểm tra tương tự trên Stable với tài khoản hệ điều hành khác trước khi phát hành.
+
+## Những gì CI kiểm tra
+
+- Chạy npm test trên Windows, macOS và Linux. Bao gồm backend SQLite, giao diện mô phỏng, trang chủ, kênh cập nhật và tách dữ liệu. Kiểm thử lệnh phát hành bằng GitHub CLI giả trên Linux.
+- Kiểm tra SHA-256 của Electron, dựng DMG Apple Silicon trên Mac, kiểm tra chữ ký ad hoc và ảnh đĩa. Dựng EXE Windows x64 và ARM64 bằng Zig và NSIS trên Linux.
+- Xác minh SHA-256, giải nén cả ba bộ cài và đối chiếu phiên bản, kênh và kiến trúc CPU của ứng dụng cùng mô-đun xác thực. Cập nhật ClamAV, tắt mạng khi quét, quét bộ cài, nội dung giải nén và mẫu HTML. Lỗi cập nhật, cơ sở nhận diện quá 7 ngày, phát hiện virus hoặc không quét được tệp đều chặn bước tiếp theo.
+- Kiểm thử tự động chưa bao gồm thao tác cài đặt và sử dụng thực tế trên từng thiết bị. Vẫn cần kiểm thử thủ công, kể cả Windows Hello và xác thực trên Mac. Bộ cài chưa có chứng thư nhà phát hành Windows hoặc Apple Developer ID và notarization. Không tắt các cơ chế bảo vệ của hệ điều hành.
+
+## Phát hành theo yêu cầu
+
+Hai chế độ dưới đây chỉ chạy bước ghi GitHub Releases khi chủ kho ntan07-cmd yêu cầu thủ công trên main. Mỗi lần chạy dựng lại, kiểm thử, quét và đối chiếu main. Nếu main đã đổi, hãy chạy lại trên đúng phiên bản. Đổi 6.1.1 thành số trong package.json khi phát hành phiên bản khác.
+
+| Chế độ | confirm | Kết quả |
+| --- | --- | --- |
+| publish-beta | BETA 6.1.1 | Công bố pre-release công khai v6.1.1-beta.N, không đặt Latest |
+| draft-stable | DRAFT STABLE 6.1.1 | Chỉ tạo nháp v6.1.1 khi phiên bản mới hơn Latest |
+
+Để chỉ thử Beta, chọn **beta**. Khi cần phát hành chính thức, mở [Releases](https://github.com/ntan07-cmd/planora-releases/releases), kiểm tra bản nháp, commit, mã SHA-256, ba bộ cài, mẫu HTML và ghi chú thay đổi. Thử chính bộ cài trong bản nháp. Chỉ khi quyết định phát hành, bỏ chọn pre-release, đặt Latest và bấm **Publish release**. Không có quy trình nào tự bấm bước này. Giới hạn quyền ghi kho cho những người được phép quản lý bản phát hành.
+
+Ứng dụng kiểm tra sau khi mở, mỗi 6 giờ hoặc khi bấm **Kiểm tra cập nhật**. Khi xác nhận, ứng dụng sao lưu kho rồi mở trang tải. Người dùng thoát hẳn ứng dụng và tự cài. Việc push, tải artifact hoặc tạo nháp không kích hoạt cập nhật Stable.
+
+## Nếu cần quay lại
+
+Trước khi nâng cấp, sao lưu kèm tệp thành .ntvault và giữ bản HTML cùng mật khẩu tương ứng. Khi có lỗi, dừng phát hành tiếp, giữ bản sao mới nhất và ưu tiên bản sửa có số phiên bản cao hơn. Để kiểm tra lại bộ cài cũ, chạy [Rollback kit](https://github.com/ntan07-cmd/planora-releases/actions/workflows/rollback.yml) trên main với số phiên bản đã công bố, ví dụ **6.1.0**. Chỉ chủ kho được chạy. Quy trình xác minh mã SHA-256 do GitHub cung cấp, quét lại và lưu gói 7 ngày. Không đổi Latest, không tự hạ phiên bản, không chạm dữ liệu trên máy. Thử khôi phục bản sao tương thích trong tài khoản khác trước. Tránh mở cơ sở dữ liệu đã nâng cấp bằng ứng dụng cũ.
+
+## Dựng cục bộ
+
+Cần Node.js 24, npm, Python 3.12, curl, unzip và Zig 0.13.0. Với macOS cần Xcode Command Line Tools. Với bản Windows dùng Linux và NSIS 3 có hỗ trợ IsNativeARM64. Ví dụ dựng thử Beta trên Mac Apple Silicon trong thư mục mã nguồn
 
 ```sh
+export PLANORA_CHANNEL=beta PLANORA_BUILD=1
 npm ci --ignore-scripts
 npm test
-```
-
-Lệnh kiểm thử tạo các thư mục stage cho hai hệ điều hành. Giao diện và mã backend được kiểm tra bằng SQLite tạm và DOM mô phỏng. Kiểm tra trực tiếp trên hệ điều hành đích trước khi phân phối. Để dựng lại sau khi sửa giao diện, dùng npm run stage. Lệnh npm start chỉ chạy môi trường web hỗ trợ phát triển. Máy người dùng chỉ cần bộ cài.
-
-## macOS trên chip Apple
-
-Cài Xcode Command Line Tools và Zig. Trên máy Mac Apple Silicon, sau các bước trên, chạy
-
-```sh
 python3 tools/pack.py darwin-arm64
 ```
 
-Script tạo gói ứng dụng, ký ad hoc bằng codesign, kiểm tra cấu trúc và dựng ảnh đĩa bằng hdiutil. Chữ ký cục bộ này không phải Developer ID. Bản DMG đầu tiên được đóng gói trên Linux với rcodesign và libdmg-hfsplus, đã được kiểm tra bằng fsck.hfsplus. Tệp tải lại từ một lần dựng khác có thể khác mã kiểm tra vì chữ ký, siêu dữ liệu và thời điểm đóng gói.
-
-## Windows x64 và ARM64
-
-Trên Linux, cài thêm NSIS 3 có hỗ trợ IsNativeARM64. Sau khi chạy npm test, chạy
-
-```sh
-python3 tools/pack.py win32-x64 win32-arm64
-```
-
-Thư mục dist chứa hai bộ cài NSIS và các tệp kiểm tra. Thử trên cả hai kiến trúc. Kiểm tra Windows Hello trên Windows 11. Quét cả hai bộ cài bằng Defender trước khi phát hành. Đừng yêu cầu người dùng tắt bảo vệ của máy.
-
-## Đưa bản mới lên GitHub
-
-1. Tăng phiên bản bằng `npm version patch --no-git-tag-version` rồi kiểm thử và commit. Không đưa tệp cá nhân, API key, bản sao lưu hoặc cơ sở dữ liệu vào Git. Đẩy mã lên main và kiểm tra lại mã commit.
-2. Dựng cả ba gói từ đúng commit và chuyển các bộ cài cùng tệp .sha256 về cùng thư mục dist. Trên Mac dùng `shasum -a 256 -c *.sha256` trong dist để xác minh.
-3. Chạy `bash tools/draft.sh` từ gốc dự án với GitHub CLI đã đăng nhập. Lệnh kiểm tra tệp, đối chiếu main từ xa và tạo bản nháp. Có thể làm thủ công trong GitHub Releases. Giữ nguyên tên ba bộ cài và mẫu HTML, dùng tag dạng v6.1.1.
-4. Xác minh danh sách tệp, ghi chú thay đổi và kiểm thử nâng cấp với bản sao dữ liệu. Chọn Publish release và đặt bản ổn định là Latest khi muốn thông báo. Commit, bản nháp và pre-release không kích hoạt thông báo trên máy.
-5. Ứng dụng chỉ kiểm tra phiên bản sau khi mở khoảng 25 giây, mỗi 6 giờ hoặc khi người dùng yêu cầu. Khi xác nhận, ứng dụng chụp bản sao kho rồi mở trang phát hành. Người dùng quyết định thời điểm cài đặt. Không cài tự động bộ cài chưa được ký bởi nhà phát hành.
+Trên Linux, thay dòng cuối bằng `python3 tools/pack.py win32-x64 win32-arm64`. Mỗi lần đổi kênh hoặc số build cần chạy lại npm test trước khi đóng gói. Kiểm tra tệp đầu ra trong dist. Mặc định khi không đặt biến là Dev. Lệnh npm start chỉ phục vụ bản web phát triển.
 
 ## Cấu trúc
 

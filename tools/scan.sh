@@ -18,7 +18,10 @@ for file in "${files[@]}"; do
   test -s "$file"
   test "$(sha256sum "$file" | cut -d ' ' -f1)" = "$(cut -d ' ' -f1 "$file.sha256")"
   "$tool" x -y '-xr!Applications' "-o$expanded/$file" "$file" >/dev/null
-  test -n "$(find "$expanded/$file" -type f -path '*/resources/app/desktop/main.mjs' -o -type f -path '*/Resources/app/desktop/main.mjs' | head -1)"
+  mapfile -t mains < <(find "$expanded/$file" -type f -ipath '*/resources/app/desktop/main.mjs')
+  test "${#mains[@]}" = 1
+  # Legacy releases predate channel metadata. Rollback verifies GitHub digests instead.
+  if [[ -n "${PLANORA_BUILD:-}" ]]; then node ../tools/verify-bundle.mjs "${mains[0]}" "$file"; fi
 done
 find "$expanded" -type l -delete
 sha256sum "${files[@]}" Planora-Island.html > SHA256SUMS.txt
