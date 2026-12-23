@@ -1,23 +1,30 @@
 import {app,BrowserWindow,Menu,Tray,nativeImage,ipcMain,WebContentsView,session,protocol,dialog,safeStorage,shell} from 'electron'
 import {createApp} from '../server/index.mjs'
 import {storage} from './data.mjs'
-import {release} from './releases.mjs'
+import {channelInfo,paths} from './channels.mjs'
+import {release,devBuilds} from './releases.mjs'
 import {join} from 'node:path'
 import {readProfile} from './profile.mjs'
-import {existsSync,readFileSync,writeFileSync} from 'node:fs'
+import {mkdirSync,existsSync,readFileSync,writeFileSync} from 'node:fs'
 import {randomUUID,randomBytes} from 'node:crypto'
 import {execFile} from 'node:child_process'
 import {once} from 'node:events'
 const appDir=app.getAppPath()
-const {edition,version}=JSON.parse(readFileSync(join(appDir,'package.json')))
+const {edition,version,channel,build}=JSON.parse(readFileSync(join(appDir,'package.json')))
 const win=edition==='win32'
-app.setName('Planora')
-if(process.platform==='win32')app.setAppUserModelId('app.planora.desktop')
-const base=process.platform==='win32'?process.env.LOCALAPPDATA:app.getPath('appData')
-const dir=join(base,'Planora','Data')
+const info=channelInfo(channel,version,build)
+const {productName,versionLabel}=info
+app.setName(productName)
+if(win)app.setAppUserModelId(info.appId)
+const appData=app.getPath('appData')
+const {dir,profile}=paths(info,appData,win?process.env.LOCALAPPDATA:appData)
+mkdirSync(profile,{recursive:true,mode:0o700})
+app.setPath('userData',profile)
+app.setPath('sessionData',profile)
+app.setAppLogsPath(join(profile,'logs'))
 const icon=join(appDir,'icon.png')
 let tray,main,server,store,homeView,local,exit=false,saving,checking=false,noticed='',wantHome=false
-const onError=e=>dialog.showErrorBox('Planora',e.message||'Không thể hoàn tất thao tác.')
+const onError=e=>dialog.showErrorBox(productName,e.message||'Không thể hoàn tất thao tác.')
 function show(){
  if(!main||main.isDestroyed())return
  if(main.isMinimized())main.restore()
@@ -96,14 +103,18 @@ async function check(manual){
  if(checking)return
  checking=true
  try{
-  const update=await release(version,edition,process.arch)
+  if(channel==='dev'){
+   if(manual)await shell.openExternal(devBuilds)
+   return
+  }
+  const update=await release(version,edition,process.arch,fetch,channel,build)
   if(!update){
-   if(manual)await dialog.showMessageBox(main,{message:'Planora '+version,detail:'Chưa có bản phát hành mới cho thiết bị này trên kênh GitHub.'})
+   if(manual)await dialog.showMessageBox(main,{message:productName+' '+versionLabel,detail:'Chưa có bản phát hành mới cho thiết bị này trên kênh GitHub.'})
    return
   }
   if(!manual&&(!main.isVisible()||noticed===update.version))return
   noticed=update.version
-  const {response}=await dialog.showMessageBox(main,{type:'info',message:'Đã có Planora '+update.version,
+  const {response}=await dialog.showMessageBox(main,{type:'info',message:'Đã có '+productName+' '+update.version,
    detail:'Hãy lưu công việc trước khi nâng cấp. Planora sẽ sao lưu kho rồi mở trang phát hành. Tải '+update.asset+' và thoát hẳn Planora trước khi cài.\n'+update.digest,buttons:['Sao lưu và xem bản tải','Để sau'],cancelId:1})
   if(response===0&&await prepare()){
    await store.snapshot()
@@ -121,16 +132,16 @@ async function quit(){
 }
 function menus(){
  const lock=()=>{show();main.webContents.send('planora:lock')}
- const menu=[{label:'Mở Planora',click:show},{label:'Khóa ngay',accelerator:'CmdOrCtrl+Shift+L',click:lock},
+ const menu=[{label:'Mở '+productName,click:show},{label:'Khóa ngay',accelerator:'CmdOrCtrl+Shift+L',click:lock},
   {type:'separator'},{label:'Kiểm tra cập nhật…',click:()=>{show();check(true)}},
   {label:'Sao lưu trên máy',click:async()=>{try{show();if(await prepare())await shell.openPath(await store.snapshot())}catch{onError(Error('Không thể sao lưu.'))}}},
   {type:'separator'},{label:'Đăng xuất và thoát',accelerator:'CmdOrCtrl+Q',click:quit}]
  const trayIcon=nativeImage.createFromPath(icon).resize({width:18,height:18})
  tray=new Tray(trayIcon)
- tray.setToolTip('Planora')
+ tray.setToolTip(productName)
  tray.setContextMenu(Menu.buildFromTemplate(menu))
  tray.on('click',show)
- Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Planora',submenu:menu},{label:'Chỉnh sửa',submenu:['undo','redo','cut','copy','paste','selectAll'].map(role=>({role}))},{label:'Cửa sổ',submenu:[{role:'minimize'},{role:'close'}]}]))
+ Menu.setApplicationMenu(Menu.buildFromTemplate([{label:productName,submenu:menu},{label:'Chỉnh sửa',submenu:['undo','redo','cut','copy','paste','selectAll'].map(role=>({role}))},{label:'Cửa sổ',submenu:[{role:'minimize'},{role:'close'}]}]))
 }
 function verify(){
  const helper=join(appDir,'native',win?'verify.exe':'verify')
@@ -139,7 +150,7 @@ function verify(){
 async function boot(){
  store=storage(dir)
  
- const marker=join(dir,'opened-'+version)
+ const marker=join(dir,'opened-'+versionLabel)
  if(existsSync(store.file)&&!existsSync(marker))await store.snapshot()
  const secret=randomBytes(32).toString('hex')
  const device={secret,verify,snapshot:store.snapshot,defaultUsername:'Planora',
@@ -167,7 +178,10 @@ async function boot(){
  })
  initGuest()
  main=new BrowserWindow({width:1390,height:920,minWidth:900,minHeight:640,show:false,icon,autoHideMenuBar:true,backgroundColor:'#f6f9f7',
-  webPreferences:{...security,preload:join(appDir,'desktop','preload.cjs'),additionalArguments:['--planora-version='+version,win?'--planora-windows':'--planora-mac']}})
+  webPreferences:{...security,preload:join(appDir,'desktop','preload.cjs'),additionalArguments:['--planora-version='+versionLabel,win?'--planora-windows':'--planora-mac']}})
+ if(channel!=='stable'){
+  main.on('page-title-updated',(e,title)=>{e.preventDefault();main.setTitle(productName+' · '+title)})
+ }
  restrict(main.webContents)
  main.webContents.on('render-process-gone',()=>{server.lock();hideHome();if(!exit)main.loadURL(local).catch(onError)})
  main.on('resize',position)
@@ -200,6 +214,7 @@ async function boot(){
 
  writeFileSync(marker,'ok',{mode:0o600})
  show()
+ if(channel==='dev')return
  setTimeout(()=>check(false),25000).unref()
  setInterval(()=>check(false),6*3600000).unref()
 }

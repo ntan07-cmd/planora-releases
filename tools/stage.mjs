@@ -1,3 +1,4 @@
+import {channelInfo} from '../desktop/channels.mjs'
 import fs from 'node:fs'
 import {join} from 'node:path'
 import {Script} from 'node:vm'
@@ -5,6 +6,7 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const platform=process.argv[2],win=platform==='win32'
 if(!['win32','darwin'].includes(platform))throw Error('Cần win32 hoặc darwin')
+const info=channelInfo(process.env.PLANORA_CHANNEL||'dev',JSON.parse(fs.readFileSync('package.json','utf8')).version,Number(process.env.PLANORA_BUILD||0))
 const dest=join('stage',platform,'app')
 const read=p=>fs.readFileSync(p,'utf8')
 for(const dir of ['public','desktop','server'])fs.mkdirSync(join(dest,dir),{recursive:true})
@@ -66,9 +68,9 @@ swap('\nhomepage()\n','\nbootPlanora().catch(error)\n')
  if(!win)s=s.replaceAll('Ctrl','⌘')
 
 }
+if(info.channel!=='stable')s=s.replace('Planora · v',info.productName+' · v')
 new Script(s.split('<script>')[1].split('</script>')[0])
 put('public/index.html',s)
-const {version}=JSON.parse(read('package.json'))
-put('package.json',JSON.stringify({name:'planora',productName:'Planora',type:'module',version,main:'desktop/main.mjs',edition:platform}))
+put('package.json',JSON.stringify({...info,type:'module',main:'desktop/main.mjs',edition:platform}))
 if(fs.existsSync('assets/icon.png'))fs.copyFileSync('assets/icon.png',join(dest,'icon.png'))
 console.log(dest)

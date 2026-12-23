@@ -19,14 +19,14 @@ def sign(bundle):
         cmd('codesign','--verify','--deep','--strict',bundle)
     else:
         cmd('rcodesign','sign',bundle)
-def rename(app):
+def rename(app,product,app_id):
     info=app/'Contents'/'Info.plist'
     props=plistlib.loads(info.read_bytes())
     old=app.stem
-    name=old.replace('Electron','Planora')
+    name=old.replace('Electron',product)
     binary=app/'Contents'/'MacOS'/old
     binary.rename(binary.with_name(name))
-    props.update(CFBundleName=name,CFBundleDisplayName=name,CFBundleExecutable=name,CFBundleIdentifier=props['CFBundleIdentifier'].replace('com.github.Electron','app.planora.desktop'),CFBundleShortVersionString=version,CFBundleVersion=version)
+    props.update(CFBundleName=name,CFBundleDisplayName=name,CFBundleExecutable=name,CFBundleIdentifier=props['CFBundleIdentifier'].replace('com.github.Electron',app_id),CFBundleShortVersionString=version,CFBundleVersion=version)
     for k in list(props):
         if k.endswith('UsageDescription') or k=='ElectronAsarIntegrity':del props[k]
     if old=='Electron':
@@ -37,6 +37,13 @@ def rename(app):
 def package(arch,digest):
     platform,chip=arch.split('-')
     mac=platform=='darwin'
+    meta=json.loads((root/'stage'/platform/'app'/'package.json').read_text())
+    channel=os.environ.get('PLANORA_CHANNEL','dev')
+    product={'stable':'Planora','beta':'Planora Beta','dev':'Planora Dev'}[channel]
+    prefix=product.replace(' ','-')
+    if (meta['channel'],meta['productName'],meta['version'],meta['build'],meta['edition'])!=(channel,product,version,int(os.environ.get('PLANORA_BUILD','0')),platform):
+        raise RuntimeError('Stage does not match target. Re-run npm test with the selected channel.')
+    label=meta['versionLabel']
     src=cache/('electron-v'+electron+'-'+arch+'.zip')
     if not src.exists():
         cmd('curl','-fsSL','--retry','3','-o',src,'https://github.com/electron/electron/releases/download/v'+electron+'/'+src.name)
@@ -46,13 +53,13 @@ def package(arch,digest):
     cmd('unzip','-q',src,'-d',target)
     if mac:
         orig=target/'Electron.app'
-        for sub in (orig/'Contents'/'Frameworks').glob('*.app'):rename(sub)
-        app=rename(orig)
+        for sub in (orig/'Contents'/'Frameworks').glob('*.app'):rename(sub,product,meta['appId'])
+        app=rename(orig,product,meta['appId'])
         resources=app/'Contents'/'Resources'
         shutil.copy('assets/icon.icns',resources/'electron.icns')
         for f in ['LICENSE','LICENSES.chromium.html']:shutil.copy(target/f,resources/f)
     else:
-        cmd('node','tools/brand.mjs',target)
+        cmd('node','tools/brand.mjs',target,product)
         resources=target/'resources'
     (resources/'default_app.asar').unlink()
     folder=resources/'app'
@@ -64,21 +71,21 @@ def package(arch,digest):
         sign(app)
         if sys.platform=='darwin':
             import tempfile
-            out=dest/'Planora-Mac-arm64.dmg'
+            out=dest/(prefix+'-Mac-arm64.dmg')
             with tempfile.TemporaryDirectory(dir=dest) as tmp:
-                cmd('ditto',app,Path(tmp)/'Planora.app')
+                cmd('ditto',app,Path(tmp)/app.name)
                 (Path(tmp)/'Applications').symlink_to('/Applications')
-                cmd('hdiutil','create','-ov','-format','UDZO','-fs','HFS+','-volname','Planora','-srcfolder',tmp,out)
+                cmd('hdiutil','create','-ov','-format','UDZO','-fs','HFS+','-volname',product,'-srcfolder',tmp,out)
             cmd('hdiutil','verify',out)
         else:
-            out=dest/'Planora-Mac-arm64.zip'
+            out=dest/(prefix+'-Mac-arm64.zip')
             out.unlink(missing_ok=True)
-            cmd('zip','-qry','-6',out,'Planora.app',cwd=target)
+            cmd('zip','-qry','-6',out,app.name,cwd=target)
     else:
         triple='aarch64' if chip=='arm64' else 'x86_64'
         cmd('zig','cc','-target',triple+'-windows-gnu','-Os','-s','-Wl,--subsystem,windows','native/verify-win.c','-luser32','-o',native/'verify.exe')
-        out=dest/('Planora-Windows-'+chip+'.exe')
-        cmd('makensis','-INPUTCHARSET','UTF8','-V2','-DVERSION='+version,'-DARCH='+chip,'-DOUT='+str(out),'-DSRC='+str(target),'tools/setup.nsi')
+        out=dest/(prefix+'-Windows-'+chip+'.exe')
+        cmd('makensis','-INPUTCHARSET','UTF8','-V2','-DPRODUCT='+product,'-DVERSION='+label,'-DARCH='+chip,'-DOUT='+str(out),'-DSRC='+str(target),'tools/setup.nsi')
     (dest/(out.name+'.sha256')).write_text(sha256(out.read_bytes()).hexdigest()+'  '+out.name+'\n')
     print(out, out.stat().st_size)
 hashes={'win32-x64':'0f3c0bc3c1b41eece303c88aa87755c7368b3394cba0d643079a45b4d5b23ced','win32-arm64':'48f255a0d40116e9596769e2b109dfcb710e30ff7819febff3182abe410ae333','darwin-arm64':'ec1389a42e478861756d7d5d3ff57c32ae91ba925d364d6e3df1719fdef56ca6'}

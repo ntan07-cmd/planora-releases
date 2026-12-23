@@ -2,17 +2,17 @@ Unicode True
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
-Name "Planora"
+Name "${PRODUCT}"
 OutFile "${OUT}"
-InstallDir "$LOCALAPPDATA\Programs\Planora\${VERSION}-${ARCH}"
+InstallDir "$LOCALAPPDATA\Programs\${PRODUCT}\${VERSION}-${ARCH}"
 RequestExecutionLevel user
 SetCompressor zlib
 Icon "../assets/icon.ico"
 !define MUI_ICON "../assets/icon.ico"
 !define MUI_UNICON "../assets/icon.ico"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\Planora.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Mở Planora"
-!define MUI_WELCOMEPAGE_TEXT "Planora ${VERSION} · ${ARCH}$\r$\n$\r$\nHãy lưu công việc và thoát Planora trước khi nâng cấp. Dữ liệu cá nhân và trang chủ được lưu riêng trên máy."
+!define MUI_FINISHPAGE_RUN "$INSTDIR\${PRODUCT}.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "Mở ${PRODUCT}"
+!define MUI_WELCOMEPAGE_TEXT "${PRODUCT} ${VERSION} · ${ARCH}$\r$\n$\r$\nHãy lưu công việc và thoát ${PRODUCT} trước khi nâng cấp. Dữ liệu cá nhân và trang chủ được lưu riêng trên máy."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -41,20 +41,20 @@ Section
  SetOutPath "$INSTDIR"
  File /r "${SRC}\*.*"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
- CreateShortcut "$SMPROGRAMS\Planora.lnk" "$INSTDIR\Planora.exe"
- CreateShortcut "$DESKTOP\Planora.lnk" "$INSTDIR\Planora.exe"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Planora" "DisplayName" "Planora"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Planora" "DisplayVersion" "${VERSION}"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Planora" "DisplayIcon" "$INSTDIR\Planora.exe"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Planora" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+ CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\${PRODUCT}.exe"
+ CreateShortcut "$DESKTOP\${PRODUCT}.lnk" "$INSTDIR\${PRODUCT}.exe"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}" "DisplayName" "${PRODUCT}"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}" "DisplayVersion" "${VERSION}"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}" "DisplayIcon" "$INSTDIR\${PRODUCT}.exe"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Uninstall"
  SetShellVarContext current
- ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Planora" "DisplayIcon"
- ${If} $0 == "$INSTDIR\Planora.exe"
- Delete "$SMPROGRAMS\Planora.lnk"
- Delete "$DESKTOP\Planora.lnk"
- DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Planora"
+ ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}" "DisplayIcon"
+ ${If} $0 == "$INSTDIR\${PRODUCT}.exe"
+ Delete "$SMPROGRAMS\${PRODUCT}.lnk"
+ Delete "$DESKTOP\${PRODUCT}.lnk"
+ DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}"
  ${EndIf}
- RMDir /r "$LOCALAPPDATA\Programs\Planora\${VERSION}-${ARCH}"
+ RMDir /r "$LOCALAPPDATA\Programs\${PRODUCT}\${VERSION}-${ARCH}"
 SectionEnd

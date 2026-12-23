@@ -74,12 +74,12 @@ test('Home persisted outside application. Invalid replacement preserves old page
  await copyDb(x.store.file,join(x.dir,'second.sqlite'))
  assert.equal((await x.call('workspace')).rev,1)
 })
-test('Only approved stable updates with matching installer or private Mac flag',async()=>{
+test('Only approved stable updates with matching installer',async()=>{
  const feed={tag_name:'v6.1.0',assets:[{name:'Planora-Windows-arm64.exe'}],body:'[planora-mac-private]'}
  const get=(sys,arch)=>release('6.0.0',sys,arch,async()=>Response.json(feed))
  assert((await get('win32','arm64')).link.endsWith('/v6.1.0'))
  assert.equal(await get('win32','x64'),null)
- assert((await get('darwin','arm64')).link.includes('/planora/releases'))
+ assert.equal(await get('darwin','arm64'),null)
  feed.assets.push({name:'Planora-Mac-arm64.dmg'});delete feed.body
  assert.equal((await get('darwin','arm64')).asset,'Planora-Mac-arm64.dmg')
  feed.draft=true;assert.equal(await get('darwin','arm64'),null)
