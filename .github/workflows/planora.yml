@@ -31,7 +31,7 @@ jobs:
   build:
     name: "Test + ${{ matrix.target }}"
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -70,18 +70,32 @@ jobs:
       - name: Build installer
         if: runner.os != 'Windows'
         run: python tools/pack.py ${{ matrix.target }}
+      - name: Scan Windows installer and extracted application
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mv "dist/runtime-${{ matrix.target }}" "$RUNNER_TEMP/"
+          bash tools/scan.sh ${{ matrix.target }}
+      - if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: antivirus-report-${{ matrix.target }}
+          path: scan.log
+          overwrite: true
       - if: runner.os != 'Windows'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: unverified-${{ matrix.target }}
-          path: dist/Planora-*
+          name: ${{ runner.os == 'Linux' && 'scanned' || 'unverified' }}-${{ matrix.target }}
+          path: |
+            dist/Planora-*
+            !dist/Planora-Island.html
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
           overwrite: true
 
   scan:
-    name: Scan DMG + EXE • ClamAV
+    name: Scan DMG • ClamAV + verify complete set
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -91,17 +105,23 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: unverified-*
-          merge-multiple: true
+          name: unverified-darwin-arm64
           path: dist
-      - name: Verify and scan installers and expanded files
-        run: bash tools/scan.sh
+      - name: Scan macOS disk image and expanded application
+        run: bash tools/scan.sh darwin-arm64
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: antivirus-report
+          name: antivirus-report-darwin-arm64
           path: scan.log
           overwrite: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: scanned-win32-*
+          merge-multiple: true
+          path: dist
+      - name: Verify all three scanned builds and original HTML
+        run: bash tools/scan.sh assemble
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Planora-${{ env.PLANORA_CHANNEL }}-${{ github.run_number }}

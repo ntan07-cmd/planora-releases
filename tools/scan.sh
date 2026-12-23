@@ -11,12 +11,23 @@ esac
 mkdir -p "$RUNNER_TEMP/expanded"
 expanded="$RUNNER_TEMP/expanded"
 tool=$(command -v 7zz || command -v 7z)
-if [[ ! -f dist/Planora-Island.html ]]; then cp Planora-Island.html dist/; fi
+target=${1:-rollback}
+if [[ $target != rollback ]]; then
+  cp Planora-Island.html dist/
+fi
 cd dist
 files=("$prefix-Mac-arm64.dmg" "$prefix-Windows-x64.exe" "$prefix-Windows-arm64.exe")
+case "$target" in
+ win32-x64) files=("${files[1]}") ;;
+ win32-arm64) files=("${files[2]}") ;;
+ darwin-arm64) files=("${files[0]}") ;;
+ rollback|assemble) ;;
+ *) exit 2 ;;
+esac
 for file in "${files[@]}"; do
   test -s "$file"
   test "$(sha256sum "$file" | cut -d ' ' -f1)" = "$(cut -d ' ' -f1 "$file.sha256")"
+  if [[ "$target" == assemble ]]; then continue; fi
   "$tool" x -y '-xr!Applications' "-o$expanded/$file" "$file" >/dev/null
   mapfile -t mains < <(find "$expanded/$file" -type f -ipath '*/resources/app/desktop/main.mjs')
   test "${#mains[@]}" = 1
@@ -26,6 +37,10 @@ done
 find "$expanded" -type l -delete
 sha256sum "${files[@]}" Planora-Island.html > SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt
+if [[ "$target" == assemble ]]; then
+  echo "All scanned installer hashes verified for $PLANORA_CHANNEL at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+  exit 0
+fi
 image=clamav/clamav:stable
 docker pull "$image"
 db=$(docker volume create)

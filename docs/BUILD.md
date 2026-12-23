@@ -18,7 +18,7 @@ Tên ứng dụng trong bảng cũng là tên thư mục dưới `~/Library/Appl
 
 1. Chỉnh sửa và đẩy commit cần thử. Khi chuẩn bị phiên bản mới, tăng phiên bản trong package.json và package-lock.json một lần, ví dụ `npm version patch --no-git-tag-version`. Nếu đã tăng phiên bản cho đợt này, giữ nguyên trong các lần thử.
 2. Mở [Actions của Planora](https://github.com/ntan07-cmd/planora-releases/actions/workflows/planora.yml). Chọn lần chạy tự động hoặc bấm **Run workflow**, chọn main, chọn **dev**, **beta** hay **stable** và để trống confirm. Các chế độ này chỉ tạo tệp thử.
-3. Kiểm tra mã commit trong lần chạy và chờ build, test, scan đều xanh. Bước chuẩn bị phát hành được bỏ qua khi chạy thử. Tải **Planora-<kênh>-<số lần chạy>** trong Artifacts, lưu 14 ngày. Báo cáo nằm trong **antivirus-report**. Bỏ qua các tệp trung gian unverified-*.
+3. Kiểm tra mã commit trong lần chạy và chờ build, test, scan đều xanh. Bước chuẩn bị phát hành được bỏ qua khi chạy thử. Tải **Planora-<kênh>-<số lần chạy>** trong Artifacts, lưu 14 ngày. Báo cáo theo từng kiến trúc nằm trong **antivirus-report-***. Bỏ qua các tệp trung gian unverified-* và scanned-*.
 4. Giải nén gói tải về. Trong thư mục chứa bộ cài, chạy `shasum -a 256 -c SHA256SUMS.txt` trên Mac hoặc dùng `Get-FileHash -Algorithm SHA256 *.exe` trong PowerShell và đối chiếu với SHA256SUMS.txt.
 5. Cài Beta, nhập trang chủ mẫu, tạo tài khoản thử, thêm lịch, giao dịch và ghi chú có tệp. Thử khóa, mở lại, sao lưu .ntvault và nâng cấp từ Beta cũ lên Beta mới. Đối chiếu số bản ghi và mở tệp đính kèm sau khi nâng cấp. Kiểm tra xác thực hệ điều hành và thử khôi phục trong kho thử độc lập. Kiểm tra tương tự trên Stable với tài khoản hệ điều hành khác trước khi phát hành.
 
@@ -26,7 +26,7 @@ Tên ứng dụng trong bảng cũng là tên thư mục dưới `~/Library/Appl
 
 - Chạy npm test trên Windows, macOS và Linux. Bao gồm backend SQLite, giao diện mô phỏng, trang chủ, kênh cập nhật và tách dữ liệu. Kiểm thử lệnh phát hành bằng GitHub CLI giả trên Linux.
 - Kiểm tra SHA-256 của Electron, dựng DMG Apple Silicon trên Mac, kiểm tra chữ ký ad hoc và ảnh đĩa. Dựng EXE Windows x64 và ARM64 bằng Zig và NSIS trên Linux.
-- Xác minh SHA-256, giải nén cả ba bộ cài và đối chiếu phiên bản, kênh và kiến trúc CPU của ứng dụng cùng mô-đun xác thực. Cập nhật ClamAV, tắt mạng khi quét, quét bộ cài, nội dung giải nén và mẫu HTML. Lỗi cập nhật, cơ sở nhận diện quá 7 ngày, phát hiện virus hoặc không quét được tệp đều chặn bước tiếp theo.
+- Xác minh SHA-256, giải nén cả ba bộ cài và đối chiếu phiên bản, kênh và kiến trúc CPU của ứng dụng cùng mô-đun xác thực. Mỗi bộ cài Windows được quét ngay khi dựng xong. Cập nhật ClamAV, tắt mạng khi quét, quét bộ cài, nội dung giải nén và mẫu HTML. Lỗi cập nhật, cơ sở nhận diện quá 7 ngày, phát hiện virus hoặc không quét được tệp đều chặn bước tiếp theo.
 - Kiểm thử tự động chưa bao gồm thao tác cài đặt và sử dụng thực tế trên từng thiết bị. Vẫn cần kiểm thử thủ công, kể cả Windows Hello và xác thực trên Mac. Bộ cài chưa có chứng thư nhà phát hành Windows hoặc Apple Developer ID và notarization. Không tắt các cơ chế bảo vệ của hệ điều hành.
 
 ## Phát hành theo yêu cầu
