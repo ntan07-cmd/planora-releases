@@ -149,6 +149,7 @@ function verify(){
 }
 async function boot(){
  store=storage(dir)
+ if(channel==='dev'&&!store.hasHome())store.install(readFileSync(join(appDir,'demo.html'),'utf8'))
  
  const marker=join(dir,'opened-'+versionLabel)
  if(existsSync(store.file)&&!existsSync(marker))await store.snapshot()

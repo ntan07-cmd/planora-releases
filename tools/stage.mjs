@@ -11,6 +11,8 @@ const dest=join('stage',platform,'app')
 const read=p=>fs.readFileSync(p,'utf8')
 for(const dir of ['public','desktop','server'])fs.mkdirSync(join(dest,dir),{recursive:true})
 const put=(path,bytes)=>fs.writeFileSync(join(dest,path),bytes)
+if(info.channel==='dev')put('demo.html',read('Planora-Island.html'))
+else fs.rmSync(join(dest,'demo.html'),{force:true})
 const neutral=s=>s.replaceAll('trên Mac','trên máy').replaceAll('trên máy chủ trên máy','trên máy').replaceAll('⌘','Ctrl')
 for(const dir of ['server','desktop'])for(const p of fs.readdirSync(dir)){
  if(!/\.(mjs|cjs)$/.test(p))continue

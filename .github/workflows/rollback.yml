@@ -1,0 +1,50 @@
+name: Planora • Rollback kit
+run-name: "Prepare rollback · ${{ inputs.version }}"
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Phiên bản Stable đã công bố, ví dụ 6.1.0. Chỉ tải và quét lại.'
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ inputs.version }}
+      PLANORA_CHANNEL: stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require published stable release with matching SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" > "$RUNNER_TEMP/release.json"
+          jq -e --arg tag "v$VERSION" '.tag_name==$tag and .draft==false and .prerelease==false' "$RUNNER_TEMP/release.json"
+          mkdir dist
+          cd dist
+          for file in Planora-Mac-arm64.dmg Planora-Windows-x64.exe Planora-Windows-arm64.exe Planora-Island.html; do
+            digest=$(jq -er --arg name "$file" '.assets[]|select(.name==$name)|.digest' "$RUNNER_TEMP/release.json")
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$file"
+            printf '%s  %s\n' "${digest#sha256:}" "$file" > "$file.sha256"
+            sha256sum -c "$file.sha256"
+          done
+      - run: bash tools/scan.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Planora-rollback-${{ inputs.version }}
+          path: |
+            dist/*
+            scan.log
+          retention-days: 7
+          compression-level: 0
+          overwrite: true
