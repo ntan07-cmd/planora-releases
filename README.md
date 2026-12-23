@@ -12,7 +12,7 @@ Lịch tuần và tháng, công việc, mục tiêu năm, tài chính, ghi chú,
 
 [Tải trang chủ đảo bốn mùa mẫu](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Island.html) · [Các phiên bản và mã SHA-256](https://github.com/ntan07-cmd/planora-releases/releases)
 
-Planora 6.2.2 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
+Planora 6.3.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
 
 ## Cài đặt
 
@@ -38,9 +38,9 @@ Không đặt mật khẩu, khóa API hay thông tin cần bảo mật trên tra
 - Từ 6.2.0 Stable, chọn **Cập nhật** khi có phiên bản mới. Planora tự tải, kiểm tra SHA-256, sao lưu dữ liệu và trang chủ, cài đặt rồi mở lại. Bạn có thể hủy khi đang tải. Hãy lưu bản nháp và đóng các hộp thoại trước. Khi ứng dụng mở lại, nhập mật khẩu để tiếp tục.
 - Ứng dụng kiểm tra sau khi mở, mỗi 6 giờ hoặc khi chọn **Kiểm tra cập nhật**. Chọn **Để sau** nếu chưa sẵn sàng. Hệ điều hành có thể yêu cầu xác nhận hoặc chặn bộ cài. Trên Mac, giữ tên Planora.app và đặt trong thư mục Applications có quyền ghi, chẳng hạn ~/Applications. Không chạy từ ổ DMG.
 
-## Trợ lý đa tác vụ trên nhánh Dev 6.3.0
+## Trợ lý đa tác vụ từ phiên bản 6.3.0
 
-Trong **Planora Dev**, mở **Cài đặt → Trợ lý AI**, nhập khóa, bật **Dùng AI cho lịch, công việc, mục tiêu, tài chính, ghi chú và tài liệu** rồi chọn **Kết nối trợ lý**. Có thể tắt tự phân bổ tài chính riêng. Nhập câu ở **Tổng quan** hoặc bấm biểu tượng trợ lý trong từng mục.
+Trong **Planora**, mở **Cài đặt → Trợ lý AI**, nhập khóa, bật **Dùng AI cho lịch, công việc, mục tiêu, tài chính, ghi chú và tài liệu** rồi chọn **Kết nối trợ lý**. Có thể tắt tự phân bổ tài chính riêng. Nhập câu ở **Tổng quan** hoặc bấm biểu tượng trợ lý trong từng mục.
 
 - “Mai 8h–9h học SQL. Tạo tệp Học tập/CSDL/Tuần 1/ôn tập.md gồm 5 bài tập JOIN. Tạo ghi chú Ôn SQL và gắn tệp vừa tạo.”
 - “Ghi thêm hai ví dụ vào Học tập/CSDL/Tuần 1/ôn tập.md. Tạo bảng Học tập/CSDL/điểm.xlsx có cột Môn và Điểm.”
