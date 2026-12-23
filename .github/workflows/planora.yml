@@ -13,6 +13,12 @@ on:
         options: [dev, beta, stable, publish-beta, draft-stable]
         default: dev
         required: true
+      macos:
+        type: choice
+        description: 'Máy dựng cho Apple Silicon. Chọn macos-15 khi macos-26 hết thời gian chờ.'
+        options: [macos-26, macos-15]
+        default: macos-26
+        required: false
       confirm:
         type: string
         description: 'Chỉ chủ kho trên main. Nhập BETA hoặc DRAFT STABLE kèm phiên bản, ví dụ DRAFT STABLE 6.1.1'
@@ -36,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-26, target: darwin-arm64}
+          - {runner: "${{ inputs.macos == 'macos-15' && 'macos-15' || 'macos-26' }}", target: darwin-arm64}
           - {runner: ubuntu-24.04, target: win32-x64}
           - {runner: ubuntu-24.04, target: win32-arm64}
           - {runner: windows-2025, target: windows-test}
