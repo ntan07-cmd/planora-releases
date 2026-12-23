@@ -12,7 +12,7 @@ Lịch tuần và tháng, công việc, mục tiêu năm, tài chính, ghi chú,
 
 [Tải trang chủ đảo bốn mùa mẫu](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Island.html) · [Các phiên bản và mã SHA-256](https://github.com/ntan07-cmd/planora-releases/releases)
 
-Planora 6.2.1 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
+Planora 6.2.2 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
 
 ## Cài đặt
 
