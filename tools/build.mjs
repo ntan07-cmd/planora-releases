@@ -23,7 +23,7 @@ const domain=[
  'function assistant(data,fetch){let quickAbort',
  cut('finance','async function requestAI(','async function runAI('),
  cut('dashboard','function quickLocal(','async function quickAdd('),
- 'return {quickLocal,validQuick,parseQuickAI,requestAI}}',
+ 'return {quickLocal,validQuick,parseQuickAI,requestAI,quickPolicy,arrangeQuick}}',
  'export {assistant,stats,plan,financialInput,checkedWorkspace,monthsBetween,today,emptyData,providers,roots,first,month}'
 ].join('\n')
 fs.writeFileSync('server/shared.mjs',domain)
@@ -67,13 +67,13 @@ swap("Khóa chỉ nằm trong bộ nhớ của tab đến khi đăng xuất.","K
 swap("kiểm tra mạng và quyền CORS của API","kiểm tra kết nối API")
 swap("'Kết nối và phân bổ',f=>{","'Kết nối và phân bổ',async f=>{")
 swap(between(linked,'  let key=f.key.trim()',";finTab='plan';closeModal();runAI()"),"  ai=await backend.config({...f,url})")
-swap(between(linked,'async function parseQuickAI(','async function quickAdd('),'')
-swap(between(linked,'  if(ai?.parse&&','  quickFeedback=how+'),"  const reply=await backend.quick(text) \n  if(session!==s)return\n  how=reply.how;items=reply.items||validQuick(quickLocal(text),true)\n")
+swap(between(linked,'async function parseQuickAI(','function arrangeQuick('),'')
+swap(between(linked,'  if(ai?.parse&&remote','  if(fromDialog&&(field'),"  const reply=await backend.quick(text)\n  if(session!==s)return\n  how=reply.how;items=reply.items||validQuick(quickLocal(text),true)\n")
 const app=wrap(linked)
 fs.mkdirSync('public',{recursive:true})
 fs.writeFileSync('public/index.html',app)
 if(process.argv.includes('--hash'))console.log(createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex'))
-if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='0d5688c9963d8c90e955fc8a5f070b6ba221efb3f85d8babc2b2e1d58b34e7f1')throw Error('HTML gốc khác V4 ngoài logo')
+if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='04d7153b0f62ffd57291ab132e8c6a361d09b125004266394c2874b3646b7d33')throw Error('Gói giao diện khác phiên bản đã duyệt')
 if(process.argv.includes('--standalone'))fs.writeFileSync('Planora.html',raw)
 console.log('Đã tạo web • CSS SHA-256',createHash('sha256').update(css).digest('hex'))
 

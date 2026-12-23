@@ -71,10 +71,10 @@ export async function recommend(s,d,body,fetcher){
 }
 export async function quick(s,d,text,fetcher){
  check(typeof text==='string'&&text.trim()&&text.length<=5000,'Nhập từ 1 đến 5.000 ký tự.')
- const norm=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('đ','d')
  const api=assistant(d,transport(s,fetcher))
- let how=''
- if(s.ai?.parse&&!/\b(tra|dong tien|thanh toan)\b/.test(norm)){
+ let how='',remote
+ try{remote=api.quickPolicy(text)}catch(e){throw new Problem(422,e.message)}
+ if(s.ai?.parse&&remote){
   try{
    allowAI(s)
    return {items:await api.parseQuickAI(text,s.ai),how:'AI · '}

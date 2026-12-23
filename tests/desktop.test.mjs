@@ -121,6 +121,22 @@ test('Windows shipped JS, empty setup, import, registration, quick entry, logout
  q('#quick').value='Thu 300k, mai thi lúc 8 giờ'
  q('[data-do=quick]').click()
  await until(()=>d.body.textContent.includes('Đã ghi 2 mục'))
+ q('[data-do="nav:cal"]').click()
+ await until(()=>q('[data-do="assistantEntry"]'))
+ q('[data-do="assistantEntry"]').click()
+ await until(()=>q('#form textarea'))
+ q('#form textarea').value='Xếp 90 phút ôn thi sáng mai'
+ const submit=()=>q('#form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}))
+ submit()
+ await until(()=>q('#modal').textContent.includes('Xem trước · 1 mục'))
+ assert.match(q('#modal').textContent,/09:00 – 10:30/)
+ submit()
+ await until(()=>!q('#modal').open&&q('#root').textContent.includes('ôn thi'))
+ q('[data-do="nav:homebase"]').click()
+ await until(()=>q('[data-do="quickundo"]'))
+ q('[data-do="quickundo"]').click()
+ await until(()=>q('#toast').textContent.includes('Đã hoàn tác'))
+
  q('[data-do="menuPop:profile"]').click()
  q('[data-do=leave]').click()
  await until(()=>q('[data-do=login]'))

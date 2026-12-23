@@ -112,6 +112,7 @@ function sectionHeading(){
   sub=data.docs.length+' tệp · '+sizeText(sum(data.docs,f=>f.size))
   act=button('folder','Thư mục mới','FolderPlus')+primary('upload','Tải tệp lên','Upload')
  }
+ if(['cal','list','finance','goals'].includes(view))act=ib('assistantEntry','Sparkles','Trợ lý Planora')+act
  return `<div class="sectionTitle"><div class="row">${circleIcon(icon,'var(--accent)',24)}<div><h1>${name}</h1><p>${sub}</p></div></div><div class="row sectionActions">${act}</div></div>`
 }
 function settings(){

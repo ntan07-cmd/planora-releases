@@ -45,21 +45,27 @@ function plan(s,percent,sequence=[]){
 }
 function financialInput(d){
  const s=stats(d,today())
- return {thu:s.income,chi:s.spent,daTietKiem:s.saved,daTraNo:s.paid,tienHienCo:s.cash,chiPhiConLai:s.fixed,sinhHoat:s.living,soNgay:s.days,conDu:s.pool,thieu:s.short,tiLeTietKiemMongMuon:d.budget.ratio,no:s.debts.map((b,i)=>({ma:'D'+(i+1),conNo:b.balance,laiNam:b.rate,toithieu:b.required,quaHan:b.past,ngayHan:Math.min(b.due,day(end(today())))})).filter(b=>b.conNo),ngayHienTai:day(today())}
+ return {thu:s.income,chi:s.spent,daTietKiem:s.saved,daTraNo:s.paid,tienHienCo:s.cash,chiPhiConLai:s.fixed,sinhHoat:s.living,soNgay:s.days,conDu:s.pool,thieu:s.short,tiLeTietKiemMongMuon:d.budget.ratio,thieuSinhHoat:s.dailyGap,chiDuAn:sumType(s.current,'dev'),toiThieuConLai:s.minimum,soTienDaTraThem:s.extraPaid,no:s.debts.map((b,i)=>({ma:'D'+(i+1),conNo:b.balance,laiNam:b.rate,toithieu:b.required,quaHan:b.past,ngayHan:Math.min(b.due,day(end(today())))})).filter(b=>b.conNo),ngayHienTai:day(today())}
 }
 const providers={
- OpenRouter:['https://openrouter.ai/api/v1/chat/completions','openai/gpt-4.1-mini'],
- OpenAI:['https://api.openai.com/v1/responses','gpt-4.1-mini'],
+ OpenRouter:['https://openrouter.ai/api/v1/chat/completions','openai/gpt-6-luna'],
+ OpenAI:['https://api.openai.com/v1/responses','gpt-6-luna'],
  Gemini:['https://generativelanguage.googleapis.com/v1beta/openai/chat/completions','gemini-3.5-flash-lite'],
  custom:['','']
 }
 let ai=null,aiBusy=false,aiResult=null,aiError='',lastInput='',controller,aiTimer
 function invalidateAI(){clearTimeout(aiTimer);controller?.abort();controller=null;aiBusy=false;aiResult=null;aiError='';lastInput=''}
-function queueAI(){clearTimeout(aiTimer);aiTimer=setTimeout(runAI,1100)}
+function queueAI(){
+ clearTimeout(aiTimer)
+ // Only call a paid model automatically if there is an allocation choice.
+ const input=financialInput(data)
+ if(!input.conDu||!input.no.some(d=>d.conNo>d.toithieu))return
+ aiTimer=setTimeout(runAI,1100)
+}
 async function requestAI(config,input,signal){
- const instructions='Lập kế hoạch ngân sách VND. Chỉ trả JSON {"savePercent":50,"order":["D1"],"reason":"..."}. savePercent là số nguyên 0-100, tỷ lệ tiết kiệm của phần dư, bám sát mong muốn nhưng có thể điều chỉnh theo lãi suất, khả năng thanh toán. Đã giữ chi phí, tiền sinh hoạt và nợ tối thiểu. order liệt kê đúng một lần mỗi mã nợ đang mở, theo thứ tự nên trả thêm. Nếu thiếu thì không phân bổ thêm. reason tối đa 2 câu tiếng Việt giải thích tỷ lệ và thứ tự, không nêu số tiền, không dùng Markdown. Không có lệnh thanh toán. Dữ liệu: '+JSON.stringify(input)
+ const instructions='Lập kế hoạch ngân sách VND. Chỉ trả JSON {"savePercent":50,"order":["D1"],"reason":"..."}. savePercent là số nguyên 0-100, tỷ lệ tiết kiệm của phần dư, bám sát mong muốn nhưng có thể điều chỉnh theo lãi suất, khả năng thanh toán. Đã giữ chi phí, tiền sinh hoạt và nợ tối thiểu. order liệt kê đúng một lần mỗi mã nợ đang mở, theo thứ tự nên trả thêm. Nếu thiếu tiền thì không phân bổ thêm. Ưu tiên lãi cao cho phần trả thêm sau các khoản tối thiểu. Khi lãi bằng nhau ưu tiên ngày đến hạn sớm hơn. Không tính khoản đã trả lần hai. Khi không còn nợ, tiết kiệm toàn bộ phần dư. reason tối đa 2 câu tiếng Việt giải thích tỷ lệ và thứ tự, không nêu số tiền, không dùng Markdown. Không có lệnh thanh toán. Dữ liệu: '+JSON.stringify(input)
  const native=config.provider==='OpenAI'
- const body=native?{model:config.model,input:instructions,store:false}:{model:config.model,messages:[{role:'user',content:instructions}]}
+ const body=native?{model:config.model,input:instructions,store:false,...(config.model==='gpt-6-luna'?{reasoning:{effort:'none'},max_output_tokens:1200}:{})}:{model:config.model,messages:[{role:'user',content:instructions}],...(config.model==='openai/gpt-6-luna'?{reasoning:{effort:'none'},max_tokens:1200}:{})}
  const response=await fetch(config.url,{method:'POST',headers:{'Content-Type':'application/json',...(config.key?{Authorization:'Bearer '+config.key}:{})},redirect:'error',credentials:'omit',body:JSON.stringify(body),signal})
  if(!response.ok)throw Error('HTTP '+response.status)
  const result=await response.json()
@@ -94,8 +100,8 @@ function aiForm(){
  ${input('model','Model',ai?.model||providers[p][1])}
  ${input('key','API key','','password','autocomplete="off" placeholder="'+(ai?.key?'Để trống để giữ khóa trong phiên':'Nhập khóa API')+'"')}
  ${check('auto','Tự phân bổ khi số liệu tài chính thay đổi',ai?.auto??true)}
- ${check('parse','Gửi nội dung ô trợ lý để AI nhận diện công việc, lịch và thu chi',ai?.parse??false)}
- <small>Gửi tổng thu chi, tiết kiệm, số dư, lãi suất và dư nợ, hạn trả theo mã cho nhà cung cấp đã chọn. Có thể phát sinh phí API. Khóa chỉ nằm trong bộ nhớ của tab đến khi đăng xuất. Chỉ dùng trên thiết bị riêng.</small>`,'Kết nối và phân bổ',f=>{
+ ${check('parse','Cho phép AI xử lý câu phức tạp về lịch, việc, mục tiêu và thu chi',ai?.parse??false)}
+ <small>Câu rõ ràng và khung giờ trống được xử lý trên máy. Khi bật nhận diện, toàn bộ câu cần diễn giải sẽ gửi tới API. Phân bổ gửi tổng thu chi, tiết kiệm, số dư, lãi suất và dư nợ, hạn trả theo mã cho nhà cung cấp đã chọn. Có thể phát sinh phí API. Khóa chỉ nằm trong bộ nhớ của tab đến khi đăng xuất. Chỉ dùng trên thiết bị riêng.</small>`,'Kết nối và phân bổ',f=>{
   let url=providers[f.provider][0]||f.url.trim(),u=new URL(url)
   if((u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))||u.username||u.password||u.hash)throw Error('Dùng địa chỉ HTTPS hoặc máy chủ localhost.')
   let key=f.key.trim()||(ai?.url===url?ai.key:'')

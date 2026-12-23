@@ -31,6 +31,7 @@ async function act(action,b,e){
  case 'season':season=id;return applySeason()
  case 'flower':flower=id;return applySeason()
  case 'snapday':selected=id;view='cal';filter='all';break
+ case 'assistantEntry':return assistantEntry()
  case 'quick':return quickAdd()
  case 'quickundo':return undoQuick()
  case 'example':if(!quickBusy){$('#quick').value=quickExample;$('#quick').focus({preventScroll:true})}return
