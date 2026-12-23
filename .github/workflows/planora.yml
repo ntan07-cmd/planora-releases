@@ -36,24 +36,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-15, target: darwin-arm64}
+          - {runner: macos-26, target: darwin-arm64}
           - {runner: ubuntu-24.04, target: win32-x64}
           - {runner: ubuntu-24.04, target: win32-arm64}
           - {runner: windows-2025, target: windows-test}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
+          package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit
       - run: npm test
       - name: Verify publishing controls without uploading
         if: runner.os == 'Linux'
         run: bash tests/release-guard.sh
       - if: runner.os != 'Windows'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
       - name: Build prerequisites
@@ -70,7 +71,7 @@ jobs:
         if: runner.os != 'Windows'
         run: python tools/pack.py ${{ matrix.target }}
       - if: runner.os != 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: unverified-${{ matrix.target }}
           path: dist/Planora-*
@@ -85,23 +86,23 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: unverified-*
           merge-multiple: true
           path: dist
       - name: Verify and scan installers and expanded files
         run: bash tools/scan.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: antivirus-report
           path: scan.log
           overwrite: true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Planora-${{ env.PLANORA_CHANNEL }}-${{ github.run_number }}
           path: dist/*
@@ -124,10 +125,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: Planora-${{ env.PLANORA_CHANNEL }}-${{ github.run_number }}
           path: dist
