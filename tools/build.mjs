@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {Script} from 'node:vm'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const read=p=>fs.readFileSync(p,'utf8'),file=k=>read('frontend/'+k+'.js')
-const names='scene model public common schedule finance docs season atelier journey chrome overview insights dashboard notes diagram files calc office media samples app'.split(' ')
+const names='scene model public common schedule finance docs season atelier journey chrome overview insights dashboard actions notes diagram files calc office media samples app'.split(' ')
 const fonts=['Inter_400Regular','Inter_700Bold','SpaceGrotesk_700Bold'].map(f=>'@font-face{font-family:'+f.split('_')[0]+';font-weight:'+f.split('_')[1].slice(0,3)+';src:url(data:font/woff;base64,'+fs.readFileSync('frontend/'+f+'.woff').toString('base64')+') format("woff");font-display:swap}').join('\n')
 const css=fonts+'\n'+'base workspace small refresh editor tour shell planner studio frame deck sections'.split(' ').map(f=>read('frontend/'+f+'.css')).join('\n')
 const code=names.map(file).join('\n')
@@ -24,7 +24,7 @@ const domain=[
  cut('finance','async function requestAI(','async function runAI('),
  cut('dashboard','function quickLocal(','async function quickAdd('),
  'return {quickLocal,validQuick,parseQuickAI,requestAI,quickPolicy,arrangeQuick}}',
- 'export {assistant,stats,plan,financialInput,checkedWorkspace,monthsBetween,today,emptyData,providers,roots,first,month}'
+ 'export {budgetRouter,routerFormat,assistant,stats,plan,financialInput,checkedWorkspace,monthsBetween,today,emptyData,providers,roots,first,month}'
 ].join('\n')
 fs.writeFileSync('server/shared.mjs',domain)
 const shell=read('frontend/layout.html').replace('/* CSS */',()=>css)
@@ -65,15 +65,15 @@ swap('let answer=await requestAI(ai,input,ctrl.signal)','let answer=await backen
 swap("ai?.key?'Để trống","ai?.hasKey?'Để trống")
 swap("Khóa chỉ nằm trong bộ nhớ của tab đến khi đăng xuất.","Khóa được giữ trong bộ nhớ máy chủ trong phiên này.")
 swap("kiểm tra mạng và quyền CORS của API","kiểm tra kết nối API")
-swap("'Kết nối và phân bổ',f=>{","'Kết nối và phân bổ',async f=>{")
-swap(between(linked,'  let key=f.key.trim()',";finTab='plan';closeModal();runAI()"),"  ai=await backend.config({...f,url})")
+swap("'Kết nối trợ lý',f=>{","'Kết nối trợ lý',async f=>{")
+swap(between(linked,'  let key=f.key.trim()',";closeModal();render();if(ai.auto)queueAI()"),"  ai=await backend.config({...f,url})")
 swap(between(linked,'async function parseQuickAI(','function arrangeQuick('),'')
-swap(between(linked,'  if(ai?.parse&&remote','  if(fromDialog&&(field'),"  const reply=await backend.quick(text)\n  if(session!==s)return\n  how=reply.how;items=reply.items||validQuick(quickLocal(text),true)\n")
+swap(between(linked,'  const remote=quickPolicy(text,base)','  if(fromDialog&&(field'),"  const reply=await backend.quick(text)\n  if(session!==s||originView!==view||originFolder!==folder)return\n  if(reply.actions)return await previewActions(reply,text,s,source,base,fromDialog,field)\n  how=reply.how;items=reply.items||validQuick(quickLocal(text),true)\n")
 const app=wrap(linked)
 fs.mkdirSync('public',{recursive:true})
 fs.writeFileSync('public/index.html',app)
 if(process.argv.includes('--hash'))console.log(createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex'))
-if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='b07a63ee72c3bfa73e885c6bce0848b2bebd14c15837b0da44000338210fe246')throw Error('Gói giao diện khác phiên bản đã duyệt')
+if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='925e2614771d68e188f503640a78c634d21ed33a1206ae9dba42e9a2d0395b6d')throw Error('Gói giao diện khác phiên bản đã duyệt')
 if(process.argv.includes('--standalone'))fs.writeFileSync('Planora.html',raw)
 console.log('Đã tạo web • CSS SHA-256',createHash('sha256').update(css).digest('hex'))
 

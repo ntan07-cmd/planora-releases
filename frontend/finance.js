@@ -122,20 +122,20 @@ async function runAI(){
 }
 function aiForm(){
  let p=ai?.provider||'OpenRouter'
- dialog('Cài đặt API AI',`<p>AI đề xuất tỷ lệ tiết kiệm và thứ tự trả thêm nợ. Web tính lại số tiền theo số dư và giới hạn từng khoản.</p>
+ dialog('Trợ lý AI',`<p>Nhập yêu cầu ở Tổng quan hoặc dùng nút ✧ trong từng mục. Xem trước kế hoạch rồi chọn lưu.</p>
  ${select('provider','Nhà cung cấp',p,{OpenRouter:'OpenRouter',OpenAI:'OpenAI',Gemini:'Gemini',custom:'API tương thích OpenAI'})}
  <div id="endpoint" ${p==='custom'?'':'hidden'}>${input('url','URL đầy đủ /chat/completions',p==='custom'?ai.url:'','url','placeholder="https://…"')}</div>
  ${input('model','Model',ai?.model||providers[p][1])}
  ${input('key','API key','','password','autocomplete="off" placeholder="'+(ai?.key?'Để trống để giữ khóa trong phiên':'Nhập khóa API')+'"')}
  ${check('auto','Tự phân bổ khi số liệu tài chính thay đổi',ai?.auto??true)}
- ${check('parse','Cho phép AI xử lý câu phức tạp về lịch, việc, mục tiêu và thu chi',ai?.parse??false)}
- <small>Câu rõ ràng và khung giờ trống được xử lý trên máy. Khi bật nhận diện, toàn bộ câu cần diễn giải sẽ gửi tới API. Phân bổ gửi tổng thu chi, tiết kiệm, số dư, lãi suất và dư nợ, hạn trả theo mã cho nhà cung cấp đã chọn. Có thể phát sinh phí API. Khóa chỉ nằm trong bộ nhớ của tab đến khi đăng xuất. Chỉ dùng trên thiết bị riêng.</small>`,'Kết nối và phân bổ',f=>{
+ ${check('parse','Dùng AI cho lịch, công việc, mục tiêu, tài chính, ghi chú và tài liệu',ai?.parse??true)}
+ <small>Khi bật trợ lý, toàn bộ câu bạn nhập sẽ gửi tới API. Nội dung tệp và danh sách trong kho không tự động gửi đi. Phân bổ gửi tổng thu chi, tiết kiệm, số dư, lãi suất và dư nợ, hạn trả theo mã cho nhà cung cấp đã chọn. Có thể phát sinh phí API. Khóa chỉ nằm trong bộ nhớ của tab đến khi đăng xuất. Chỉ dùng trên thiết bị riêng.</small>`,'Kết nối trợ lý',f=>{
   let url=providers[f.provider][0]||f.url.trim(),u=new URL(url)
   if((u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))||u.username||u.password||u.hash)throw Error('Dùng địa chỉ HTTPS hoặc máy chủ localhost.')
   let key=f.key.trim()||(ai?.url===url?ai.key:'')
   if(!key&&f.provider!=='custom')throw Error('Vui lòng nhập khóa API.')
   if(!f.model.trim())throw Error('Hãy nhập tên model.')
-  ai={provider:f.provider,url,model:f.model.trim(),key,parse:!!f.parse,auto:!!f.auto};finTab='plan';closeModal();runAI()
+  ai={provider:f.provider,url,model:f.model.trim(),key,parse:!!f.parse,auto:!!f.auto};closeModal();render();if(ai.auto)queueAI()
  },ai?button('disconnect','Ngắt kết nối','','btn danger'):'')
  $('#form [name=provider]').onchange=e=>{
    let v=e.target.value;$('#form [name=model]').value=providers[v][1];$('#endpoint').hidden=v!=='custom';if(v!=='custom')$('#form [name=url]').value=''

@@ -38,6 +38,21 @@ Không đặt mật khẩu, khóa API hay thông tin cần bảo mật trên tra
 - Từ 6.2.0 Stable, chọn **Cập nhật** khi có phiên bản mới. Planora tự tải, kiểm tra SHA-256, sao lưu dữ liệu và trang chủ, cài đặt rồi mở lại. Bạn có thể hủy khi đang tải. Hãy lưu bản nháp và đóng các hộp thoại trước. Khi ứng dụng mở lại, nhập mật khẩu để tiếp tục.
 - Ứng dụng kiểm tra sau khi mở, mỗi 6 giờ hoặc khi chọn **Kiểm tra cập nhật**. Chọn **Để sau** nếu chưa sẵn sàng. Hệ điều hành có thể yêu cầu xác nhận hoặc chặn bộ cài. Trên Mac, giữ tên Planora.app và đặt trong thư mục Applications có quyền ghi, chẳng hạn ~/Applications. Không chạy từ ổ DMG.
 
+## Trợ lý đa tác vụ trên nhánh Dev 6.3.0
+
+Trong **Planora Dev**, mở **Cài đặt → Trợ lý AI**, nhập khóa, bật **Dùng AI cho lịch, công việc, mục tiêu, tài chính, ghi chú và tài liệu** rồi chọn **Kết nối trợ lý**. Có thể tắt tự phân bổ tài chính riêng. Nhập câu ở **Tổng quan** hoặc bấm biểu tượng trợ lý trong từng mục.
+
+- “Mai 8h–9h học SQL. Tạo tệp Học tập/CSDL/Tuần 1/ôn tập.md gồm 5 bài tập JOIN. Tạo ghi chú Ôn SQL và gắn tệp vừa tạo.”
+- “Ghi thêm hai ví dụ vào Học tập/CSDL/Tuần 1/ôn tập.md. Tạo bảng Học tập/CSDL/điểm.xlsx có cột Môn và Điểm.”
+- “Dời lịch Học SQL sang 14h ngày mai. Cập nhật mục tiêu Học cơ sở dữ liệu lên 60%.”
+- “Tạo sơ đồ Quy trình từ Tiếp nhận → Kiểm tra → Hoàn tất.” Để tìm kiếm, gửi một câu riêng như “Tìm tệp ôn tập.md”.
+
+Xem đường dẫn, giờ và nội dung trước khi chọn **Lưu tất cả**. Nếu có lỗi, cả nhóm chưa được ghi. Có thể **Hoàn tác** ở Tổng quan trong cùng phiên khi kho chưa thay đổi. Khi ghi thêm hoặc ghi đè, Planora giữ một bản trước trong cùng thư mục. Muốn thay toàn bộ nội dung, hãy ghi rõ “ghi đè”. Nếu trùng tên, chỉ định đường dẫn đầy đủ.
+
+Mỗi yêu cầu tối đa 5.000 ký tự và 25 thao tác AI. Các tệp nằm trong kho Planora. Dùng dấu / giữa các cấp, ví dụ Học tập/Mạng/Tuần 1. Thư mục cha được tạo khi cần. Đường dẫn tương đối bắt đầu từ thư mục đang mở trong Tài liệu hoặc từ Cá nhân ở các mục khác. Hỗ trợ ghi văn bản UTF-8, Markdown, mã nguồn, JSON, CSV, TSV, Word (.docx) và Excel (.xlsx, ghi nối trên tệp một trang tính). Tệp gốc cần sửa tối đa 8 MiB. Trợ lý không xóa dữ liệu hoặc chạy mã.
+
+Nhà cung cấp AI nhận câu yêu cầu của bạn. Ứng dụng tra cứu tên và đường dẫn ngay trên máy, không tự tải nội dung kho lên để lập kế hoạch. Tự phân bổ tài chính có luồng dữ liệu riêng như mô tả ở trên. Khi chưa kết nối AI, có thể dùng lệnh đơn giản như “Tạo tệp Học tập/SQL/bài.md: Ôn SELECT” để lưu đúng nội dung đã nhập.
+
 ## Dev, Beta và Stable
 
 [Chạy kiểm thử và tải bộ cài thử](https://github.com/ntan07-cmd/planora-releases/actions/workflows/planora.yml) · [Hướng dẫn kiểm thử, phát hành, khôi phục](docs/BUILD.md)

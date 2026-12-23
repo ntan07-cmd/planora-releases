@@ -168,7 +168,7 @@ export function createApp({dir=defaultDir(),clock=Date.now,fetcher=fetch,device,
    if(path==='ai/plan'||path==='quick'){
     if(!session.demo)revision(vault.rev,b.rev)
     const d=session.demo?null:vault.load(session.key)
-    const answer=path==='quick'?await quick(session,d,b.text,fetcher):await recommend(session,d,b,fetcher)
+    const answer=path==='quick'?await quick(session,d,b.text,fetcher,b.workspace===true):await recommend(session,d,b,fetcher)
     live(false)
     return send(res,answer)
    }

@@ -3,7 +3,7 @@ async function act(action,b,e){
  let [op,id,ref]=action.split(':')
  if(op==='menuPop')return togglePop(id,b)
  if(session)hidePop()
- if(liveNote&&['nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance'].includes(op)){
+ if(liveNote&&['assistantEntry','nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance'].includes(op)){
   await flushNote()
   if(['leave','nav','addfile'].includes(op))stopNote()
  }
@@ -34,7 +34,7 @@ async function act(action,b,e){
  case 'assistantEntry':return assistantEntry()
  case 'quick':return quickAdd()
  case 'quickundo':return undoQuick()
- case 'example':if(!quickBusy){$('#quick').value=quickExample;$('#quick').focus({preventScroll:true})}return
+ case 'example':if(!quickBusy){$('#quick').value=$('#quick').value===workspaceExample?quickExample:workspaceExample;$('#quick').focus({preventScroll:true})}return
  case 'newchart':return chooseNote(undefined,true)
  case 'notefilter':noteFilter=id;$$('[data-do^="notefilter:"]').forEach(t=>{t.classList.toggle('active',t===b);t.setAttribute('aria-pressed',String(t===b))});return syncShelf()
  case 'note':return chooseNote(id)

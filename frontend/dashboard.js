@@ -24,6 +24,7 @@ function render(){
 
 }
 const quickExample='Hôm nay kiếm được 2 triệu, ăn uống 120 nghìn, mai thi lúc 8 giờ'
+const workspaceExample='Mai học SQL lúc 8h; tạo file Học tập/CSDL/Tuần 1/ôn tập.md: Ôn SELECT, JOIN và GROUP BY'
 let quickDraft='',quickBusy=false,quickFeedback='',quickBatch=null,quickAbort
 function resetQuick(){quickDraft='';quickBusy=false;quickFeedback='';quickBatch=null;quickAbort?.abort();quickAbort=null}
 function quickLocal(raw,base=today()){
@@ -218,8 +219,8 @@ async function parseQuickAI(text,cfg,base=today()){
  return validQuick(items)
  }finally{clearTimeout(timer)}
 }
-function arrangeQuick(text,items,events,base=today(),now=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())){
- const contexts=quickContexts(text,base),batch=[],alerts=[]
+function arrangeQuick(text,items,events,base=today(),now=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()),contexts=quickContexts(text,base)){
+ const batch=[],alerts=[]
  const toM=t=>Number(t.slice(0,2))*60+Number(t.slice(-2)),toTime=n=>quickPad(Math.floor(n/60))+':'+quickPad(n%60)
  const busyOn=date=>[...events,...batch].filter(e=>e.date===date&&e.time&&!e.done)
  const overlaps=(d,m,len)=>busyOn(d).find(e=>toM(e.time)<m+len&&m<(e.until?toM(e.until):toM(e.time)+60))
@@ -268,15 +269,15 @@ function arrangeQuick(text,items,events,base=today(),now=new Intl.DateTimeFormat
 function quickGroup(x){return x.amount?'transactions':x.type==='goal'?'goals':'events'}
 function assistantEntry(initial=''){
  if(quickBusy)return toast('Vui lòng đợi trợ lý xử lý xong.')
- const example=view==='finance'?'Thu 2 triệu, ăn trưa 65k, vốn DevMMO 300k':view==='goals'?'Mục tiêu đọc 12 cuốn sách trước ngày 31/12':'Mai họp nhóm 8h–9h; xếp 90 phút ôn thi sáng mai'
- dialog('Trợ lý Planora',area(initial,'Nhập lịch, công việc, mục tiêu hoặc thu chi')+'<small>'+clean(example)+'</small><p>'+(ai?.parse?'Câu cần diễn giải có thể được gửi tới '+clean(ai.provider)+'.':'Nhận diện trên máy.')+' Ngày thiếu năm dùng năm '+today().slice(0,4)+'.</p>','Xem trước',f=>quickAdd(f.note),button('close','Hủy'))
+ const example=view==='docs'?'Tạo tệp Đồ án/Tuần 1/README.md: Các bước cần làm':view==='notes'?'Tạo ghi chú Ôn tập: Đọc lại bài 1':view==='finance'?'Thu 2 triệu, ăn trưa 65k, vốn DevMMO 300k':view==='goals'?'Mục tiêu đọc 12 cuốn sách trước ngày 31/12':'Mai họp nhóm 8h–9h; xếp 90 phút ôn thi sáng mai'
+ dialog('Trợ lý Planora',area(initial,'Bạn muốn thực hiện việc gì?')+'<small>'+clean(example)+'</small><p>'+(ai?.parse?'Câu nhập gửi tới '+clean(ai.provider)+'.':'Nhận diện trên máy.')+' Ngày thiếu năm dùng năm '+today().slice(0,4)+'.</p>','Xem trước',f=>quickAdd(f.note),button('close','Hủy'))
  $('#form textarea').focus()
 }
 async function quickAdd(inputText){
  if(quickBusy)return
  const fromDialog=typeof inputText==='string'
  const field=fromDialog?$('#form textarea'):$('#quick')
- const text=(fromDialog?inputText:field.value).trim(),s=session,source=data,base=today()
+ const text=(fromDialog?inputText:field.value).trim(),s=session,source=data,base=today(),originView=view,originFolder=folder
  if(!text){field.focus();throw Error('Hãy nhập một việc hoặc giao dịch.')}
  quickBusy=true
  if(!fromDialog){quickDraft=text;render()}
@@ -323,6 +324,7 @@ async function quickAdd(inputText){
 }
 async function undoQuick(){
  if(!quickBatch)return
+ if(quickBatch.undo)return quickBatch.undo()
  const list=quickBatch
  for(const x of list){
   const v=data[quickGroup(x)].find(i=>i.id===x.id)
@@ -336,20 +338,28 @@ async function undoQuick(){
 }
 document.addEventListener('keydown',e=>{if(e.target.id==='quick'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();quickAdd().catch(error)}})
 
-function launcher(){
+function launcher(initial='',category='',date=''){
+ const allowed=new Set()
+ if(category||date){
+  for(const group of ['events','transactions','notes','docs','folders','goals']){
+   if(category&&group!==category)continue
+   for(const r of data[group])if(!date||r.date===date)allowed.add(r.id)
+  }
+ }
  const records=[
   ...Object.entries(navItems).map(([key,[name,icon]])=>['nav:'+key,name,icon,'Trang']),
   ...data.notes.map(n=>['note:'+n.id,n.name,'NotebookPen','Ghi chú',n.summary+' '+(n.tag||'')+' '+n.graphs.flatMap(g=>g.nodes.map(v=>v.text)).join(' ')]),
-  ...data.events.slice().sort(order).map(v=>['event:'+v.id,v.name,kindIcons[v.type],kinds[v.type]+' · '+vnDate(v.date),v.note]),
-  ...data.docs.map(n=>['preview:'+n.id,n.name,fileIcon(n),'Tài liệu']),
+  ...data.events.slice().sort(order).map(v=>['event:'+v.id,v.name,kindIcons[v.type],kinds[v.type]+' · '+vnDate(v.date)+(v.time?' · '+v.time:''),v.note]),
+  ...data.docs.map(n=>['preview:'+n.id,n.name,fileIcon(n),pathText(n.parent)||'Tài liệu']),
   ...data.folders.map(n=>['open:'+n.id,n.name,'FolderClosed','Thư mục']),
   ...data.goals.map(n=>['goal:'+n.id,n.name,'Target','Mục tiêu · '+n.percent+'%',n.group]),
   ...data.transactions.slice().reverse().map(n=>['editTxn:'+n.id,n.name,'Wallet',money(n.amount),vnDate(n.date)])]
  dialog('Tìm nhanh',`<input type="search" id="cmdQuery" aria-label="Tìm trong không gian cá nhân" placeholder="Lịch, công việc, tài liệu, ghi chú…" autocomplete="off"><div id="cmdResults"></div>`,"",null,"","searchDialog")
  const field=$('#cmdQuery'),box=$('#cmdResults')
+ field.value=initial
  field.oninput=()=>{
   const q=docSearch(field.value.trim())
-  box.innerHTML=records.filter(([a,n,i,d,h])=>docSearch(n+' '+d+' '+(h||'')).includes(q)).slice(0,80).map(([a,n,i,d])=>button('found:'+a,`<span>${clean(n)}</span><small>${clean(d)}</small>`,i,'hit')).join('')||nothing('Search','Không tìm thấy kết quả')
+  box.innerHTML=records.filter(([a,n,i,d,h])=>(!category&&!date||allowed.has(a.split(':')[1]))&&docSearch(n+' '+d+' '+(h||'')).includes(q)).slice(0,80).map(([a,n,i,d])=>button('found:'+a,`<span>${clean(n)}</span><small>${clean(d)}</small>`,i,'hit')).join('')||nothing('Search','Không tìm thấy kết quả')
  }
  field.oninput()
  modal.querySelector('form').onkeydown=e=>{

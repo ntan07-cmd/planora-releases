@@ -1,3 +1,4 @@
+import {localActions,needsWorkspace,planWorkspace} from './workspace.mjs'
 import {assistant,providers,stats,plan,financialInput,today} from './shared.mjs'
 import {Problem,check,isObj} from './validation.mjs'
 export function configure(s,b,customURL){
@@ -21,13 +22,13 @@ export function configure(s,b,customURL){
 }
 // Restrict outgoing requests to the configured endpoint. Never accept a
 // caller-supplied prompt, HTTP headers or another destination for a request.
-function transport(s,fetcher){
+function transport(s,fetcher,timeout=16500){
  const cfg=s.ai
  return async(url,init)=>{
   check(cfg&&url===cfg.url&&cfg===s.ai,'Cấu hình đã thay đổi.',409)
   const ac=new AbortController()
   s.active.add(ac)
-  const timer=setTimeout(()=>ac.abort(),16500)
+  const timer=setTimeout(()=>ac.abort(),timeout)
   try{
    const r=await fetcher(url,{...init,signal:ac.signal,redirect:'error',credentials:'omit'})
    if(!r.ok){await r.body?.cancel();throw new Problem(502,'HTTP '+r.status)}
@@ -69,9 +70,27 @@ export async function recommend(s,d,body,fetcher){
   throw new Problem(502,'Phản hồi AI không hợp lệ.')
  }
 }
-export async function quick(s,d,text,fetcher){
+export async function quick(s,d,text,fetcher,workspace=false){
  check(typeof text==='string'&&text.trim()&&text.length<=5000,'Nhập từ 1 đến 5.000 ký tự.')
  const api=assistant(d,transport(s,fetcher))
+ const extended=needsWorkspace(text)
+ if(workspace&&s.ai?.parse){
+  const config=s.ai
+  try{
+   allowAI(s)
+   const actions=await planWorkspace(text,config,transport(s,fetcher,45000))
+   check(config===s.ai,'Kết nối đã thay đổi.',409)
+   return {actions,how:'AI · '}
+  }catch(e){
+   // Never turn a failed document or edit request into an unrelated task.
+   if(extended||config!==s.ai||e.status===422)throw e
+   try{
+    if(api.quickPolicy(text))throw e
+    return {items:s.demo?null:api.validQuick(api.quickLocal(text),true),how:'Xử lý trên máy · '}
+   }catch{throw e}
+  }
+ }
+ if(workspace&&extended)return {actions:localActions(text),how:'Trên máy · '}
  let how='',remote
  try{remote=api.quickPolicy(text)}catch(e){throw new Problem(422,e.message)}
  if(s.ai?.parse&&remote){

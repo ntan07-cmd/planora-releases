@@ -74,9 +74,8 @@ const backend=(()=>{
   disconnect:()=>call('ai/disconnect',{}),
   plan:(input,signal)=>call('ai/plan',session.demo?{input}:{rev:session.rev},{signal}),
   async quick(text){
-   if(session.demo&&!ai?.parse)return {how:''}
    const ctrl=quickAbort=new AbortController()
-   try{return await call('quick',{text,rev:session.rev},{signal:ctrl.signal})}
+   try{return await call('quick',{text,rev:session.rev,workspace:true},{signal:ctrl.signal})}
    finally{if(quickAbort===ctrl)quickAbort=null}
   }
  }

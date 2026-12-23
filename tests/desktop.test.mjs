@@ -12,13 +12,13 @@ import {storage,copyDb} from '../desktop/data.mjs'
 import {JSDOM,VirtualConsole} from 'jsdom'
 const random=()=>randomBytes(12).toString('hex')
 const sleep=n=>new Promise(ok=>setTimeout(ok,n))
-async function fresh(t){
+async function fresh(t,fetcher){
  const dir=mkdtempSync(join(tmpdir(),'test-planora-')),store=storage(dir)
  let now=Date.now(),token='',permitted=false,server,url
  const secret=random()
  const device={defaultUsername:'Planora',secret,snapshot:store.snapshot,protect:b=>Buffer.from(b),unprotect:b=>Buffer.from(b),verify:async()=>permitted}
  async function start(){
-  server=createApp({dir,device,clock:()=>now})
+  server=createApp({dir,device,fetcher,clock:()=>now})
   server.listen(0,'127.0.0.1');await once(server,'listening');url='http://127.0.0.1:'+server.address().port
  }
  async function stop(){const end=once(server,'close');server.close();await end}
@@ -86,7 +86,11 @@ test('Only approved stable updates with matching installer',async()=>{
  feed.draft=false;feed.tag_name='v5.9.0';assert.equal(await get('darwin','arm64'),null)
 })
 test('Windows shipped JS, empty setup, import, registration, quick entry, logout and name recall',async t=>{
- const x=await fresh(t)
+ let actions=[],requests=[]
+ const x=await fresh(t,async(url,init)=>{
+  requests.push(JSON.parse(init.body))
+  return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({question:'',actions})}}]})
+ })
  const source=readFileSync('stage/win32/app/public/index.html','utf8')
  assert(!source.includes('Minh An'))
  const consoleLog=[],vc=new VirtualConsole()
@@ -97,7 +101,7 @@ test('Windows shipped JS, empty setup, import, registration, quick entry, logout
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
   w.HTMLDialogElement.prototype.close=function(){this.open=false}
   w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:()=>()=>({addColorStop(){}})})
-  Object.assign(w,{Path2D:class{constructor(){return new Proxy({},{get:()=>()=>{}})}},AbortController,TextEncoder,TextDecoder,structuredClone,fetch:x.request,matchMedia:()=>({matches:false,addEventListener(){}}),scrollTo(){},IntersectionObserver:class{observe(){}disconnect(){}},ResizeObserver:class{observe(){}disconnect(){}}})
+  Object.assign(w,{Blob,ArrayBuffer,Uint8Array,DataView,Path2D:class{constructor(){return new Proxy({},{get:()=>()=>{}})}},AbortController,TextEncoder,TextDecoder,structuredClone,fetch:x.request,matchMedia:()=>({matches:false,addEventListener(){}}),scrollTo(){},IntersectionObserver:class{observe(){}disconnect(){}},ResizeObserver:class{observe(){}disconnect(){}}})
  }})
  t.after(()=>dom.window.close())
  const w=dom.window,d=w.document,q=k=>d.querySelector(k)
@@ -137,6 +141,62 @@ test('Windows shipped JS, empty setup, import, registration, quick entry, logout
  q('[data-do="quickundo"]').click()
  await until(()=>q('#toast').textContent.includes('Đã hoàn tác'))
 
+
+ // Exercise the real encrypted backend, including create, preview, edit and undo.
+ const instruction=async text=>{
+  q('#quick').value=text
+  q('[data-do=quick]').click()
+  await until(()=>q('#modal').open&&q('#modal').textContent.includes('Lưu tất cả'))
+ }
+ const commit=async()=>{submit();await until(()=>!q('#modal').open&&q('[data-do=quickundo]'))}
+ const undo=async()=>{q('[data-do=quickundo]').click();await until(()=>!q('[data-do=quickundo]'))}
+ q('[data-do=example]').click()
+ await instruction(q('#quick').value)
+ assert(q('#modal').textContent.includes('Học tập/CSDL/Tuần 1/ôn tập.md'))
+ await commit()
+ await undo()
+ await instruction('Tạo thư mục Học tập/CSDL; tạo thư mục con SQL; tạo file test.md: Bài một')
+ await commit()
+ q('[data-do=ai]').click()
+ await until(()=>q('[name=key]'))
+ q('[name=key]').value='only-test'
+ q('[name=auto]').checked=false
+ assert(q('[name=parse]').checked)
+ submit()
+ await until(()=>!q('#modal').open)
+ const act=(op,target,source,content='')=>({op,target,source,content,date:'',time:'',until:''})
+ const path='Học tập/CSDL/SQL/test.md'
+ const request='Mai thi SQL lúc 8h; ghi thêm vào '+path+' phần ôn tập; tạo ghi chú CSDL và gắn tệp'
+ actions=[{...act('exam','Thi SQL','Mai thi SQL lúc 8h'),time:'12:00'},act('append',path,'ghi thêm vào '+path+' phần ôn tập','Ôn JOIN'),act('note','CSDL','tạo ghi chú CSDL','<script>test</script>'),act('attach','CSDL','gắn tệp',path)]
+ await instruction(request)
+ assert.match(q('#modal').textContent,/08:00/)
+ assert(!q('#modal script'))
+ assert(!JSON.stringify(requests).includes('Bài một'))
+ await commit()
+ q('[data-do="nav:docs"]').click()
+ await until(()=>q('[data-do="open:study"]'))
+ for(const folder of ['Học tập','CSDL','SQL']){
+  const find=()=>[...d.querySelectorAll('[data-do^="open:"]')].find(el=>el.textContent.includes(folder)&&!el.closest('.crumbs'))
+  await until(find)
+  find().click()
+ }
+ await until(()=>q('#docsbody').textContent.includes('bản trước 1'))
+ const openText=async(name,contents)=>{
+  const button=[...d.querySelectorAll('#docsbody [data-do]')].find(el=>el.textContent.includes(name)&&el.getAttribute('data-do').includes(':'))
+  assert(button,'Missing '+name)
+  button.click()
+  await until(()=>q('.studio textarea'))
+  assert.equal(q('.studio textarea').value,contents)
+  q('.studio [data-tool=exit]').click()
+ }
+ await openText('test.md','Bài một\nÔn JOIN')
+ q('[data-do="nav:homebase"]').click()
+ await until(()=>q('[data-do=quickundo]'))
+ await undo()
+ q('[data-do="nav:docs"]').click()
+ await until(()=>q('#docsbody').textContent.includes('test.md'))
+ assert(!q('#docsbody').textContent.includes('bản trước'))
+ await openText('test.md','Bài một')
  q('[data-do="menuPop:profile"]').click()
  q('[data-do=leave]').click()
  await until(()=>q('[data-do=login]'))

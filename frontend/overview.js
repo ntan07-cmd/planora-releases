@@ -74,7 +74,7 @@ function dashboard(){
  const s=stats(data,t),p=plan(s,aiResult?.ratio??data.budget.ratio,aiResult?.sequence)
  const future=data.events.filter(x=>!x.done&&x.date>t).sort(order).slice(0,3)
  const desc=events.length?`Bạn còn <b>${events.length} việc</b> cần hoàn thành hôm nay.`:data.events.some(x=>x.date===t)?'Bạn đã hoàn thành mọi việc hôm nay.':'Hôm nay bạn chưa có lịch.'
- const quickStatus=ai?.parse?'Câu phức tạp gửi tới '+clean(ai.provider):'Nhận diện trên máy'
+ const quickStatus=ai?.parse?'Câu nhập gửi tới '+clean(ai.provider):'Nhận diện trên máy'
  return `<div class="mainDeck">
  <section class="meadow" data-scene="${season}" data-bloom="${flower}">
   ${panorama()}<div class="solar"></div><canvas id="miniIsland" width="820" height="762" aria-hidden="true"></canvas>
@@ -85,9 +85,9 @@ function dashboard(){
  </section>
  <section class="pilot panel">
   <div class="rowHead"><div class="row">${assistantOrb()}<div><h3>Trợ lý AI</h3><small class="providerTag">${ai?clean(ai.model):'Trên máy'}</small></div></div>${ib('ai','SlidersHorizontal','Cài đặt trợ lý','viewMore')}</div>
-  <div class="askWell"><textarea id="quick" ${quickBusy?'readonly':''} maxlength="2000" rows="2" placeholder="Hôm nay kiếm được 2 triệu, ăn trưa 65k, mai thi lúc 8 giờ…" aria-label="Nhập thu chi, lịch hoặc công việc">${clean(quickDraft)}</textarea>
-  <div class="spread">${button('example','Dùng câu mẫu','Lightbulb','sampleText') }${button('quick',quickBusy?'Đang ghi':'Ghi nhận','ArrowUp','submitTask',quickBusy?'disabled':'')}</div></div>
-  <div class="aiFoot">${I('ShieldCheck',14)}<span>${quickStatus} · Enter để ghi</span></div>
+  <div class="askWell"><textarea id="quick" ${quickBusy?'readonly':''} maxlength="5000" rows="2" placeholder="Tạo lịch, viết ghi chú, tạo thư mục và tệp, ghi thu chi…" aria-label="Yêu cầu trợ lý Planora">${clean(quickDraft)}</textarea>
+  <div class="spread">${button('example','Dùng câu mẫu','Lightbulb','sampleText') }${button('quick',quickBusy?'Đang xử lý':'Thực hiện','ArrowUp','submitTask',quickBusy?'disabled':'')}</div></div>
+  <div class="aiFoot">${I('ShieldCheck',14)}<span>${quickStatus} · Enter để gửi</span></div>
   ${quickFeedback?`<div class="feedback" role="status">${clean(quickFeedback)} ${quickBatch?button('quickundo','Hoàn tác','Undo2','textbtn'):''}</div>`:''}
  </section>
  <section class="panel dayCard">${homeAgenda()}</section>
