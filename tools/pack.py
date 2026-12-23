@@ -68,6 +68,7 @@ def package(arch,digest):
     native.mkdir()
     if mac:
         cmd('zig','cc','-target','aarch64-macos','-O2','-fblocks','native/verify-mac.c','-o',native/'verify')
+        cmd('zig','cc','-target','aarch64-macos','-O2','native/update-mac.c','-o',native/'update')
         sign(app)
         if sys.platform=='darwin':
             import tempfile
@@ -77,6 +78,8 @@ def package(arch,digest):
                 (Path(tmp)/'Applications').symlink_to('/Applications')
                 cmd('hdiutil','create','-ov','-format','UDZO','-fs','HFS+','-volname',product,'-srcfolder',tmp,out)
             cmd('hdiutil','verify',out)
+            if channel=='stable' and dest==root/'dist':
+                cmd('node','tools/mac-update-test.mjs')
         else:
             out=dest/(prefix+'-Mac-arm64.zip')
             out.unlink(missing_ok=True)
@@ -84,6 +87,7 @@ def package(arch,digest):
     else:
         triple='aarch64' if chip=='arm64' else 'x86_64'
         cmd('zig','cc','-target',triple+'-windows-gnu','-Os','-s','-Wl,--subsystem,windows','native/verify-win.c','-luser32','-o',native/'verify.exe')
+        cmd('zig','cc','-target',triple+'-windows-gnu','-Os','-s','-Wl,--subsystem,windows','native/update-win.c','-lshell32','-lole32','-o',native/'update.exe')
         out=dest/(prefix+'-Windows-'+chip+'.exe')
         cmd('makensis','-INPUTCHARSET','UTF8','-V2','-DPRODUCT='+product,'-DVERSION='+label,'-DARCH='+chip,'-DOUT='+str(out),'-DSRC='+str(target),'tools/setup.nsi')
     (dest/(out.name+'.sha256')).write_text(sha256(out.read_bytes()).hexdigest()+'  '+out.name+'\n')

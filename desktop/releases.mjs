@@ -1,4 +1,12 @@
 import {channelInfo} from './channels.mjs'
+const isBot=a=>a?.uploader?.login==='github-actions[bot]'&&a.state==='uploaded'
+export function provenance(b,a){
+ const m=b.assets.find(x=>x.name==='SHA256SUMS.txt')
+ return {size:a.size,manifest:m&&{digest:m.digest,size:m.size},
+  official:b.author?.login==='github-actions[bot]'&&isBot(a)&&isBot(m)&&!b.prerelease&&!b.draft&&
+   b.assets.filter(x=>x.name===a.name).length===1&&b.assets.filter(x=>x.name==='SHA256SUMS.txt').length===1}
+}
+
 const repo='ntan07-cmd/planora-releases'
 export const devBuilds='https://github.com/'+repo+'/actions/workflows/planora.yml'
 const semver=/^\d{1,5}\.\d{1,5}\.\d{1,5}$/
@@ -27,7 +35,7 @@ export async function release(current,platform,arch,fetcher=fetch,channel='stabl
   const record=b.assets?.find(a=>a.name===asset)
   if(!record)continue
   best=base;serial=Number(n||0)
-  result={version:b.tag_name.slice(1),asset,link:'https://github.com/'+repo+'/releases/tag/'+b.tag_name,digest:/^sha256:[a-f0-9]{64}$/i.test(record.digest)?record.digest:''}
+  result={...provenance(b,record),version:b.tag_name.slice(1),asset,link:'https://github.com/'+repo+'/releases/tag/'+b.tag_name,digest:/^sha256:[a-f0-9]{64}$/i.test(record.digest)?record.digest:''}
  }
  return result
 }

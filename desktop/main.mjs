@@ -1,3 +1,5 @@
+import {applyUpdate} from './update.mjs'
+import {progressWindow} from './progress.mjs'
 import {app,BrowserWindow,Menu,Tray,nativeImage,ipcMain,WebContentsView,session,protocol,dialog,safeStorage,shell} from 'electron'
 import {createApp} from '../server/index.mjs'
 import {storage} from './data.mjs'
@@ -99,6 +101,35 @@ async function prepare(){
  }
  return true
 }
+let updating=false
+async function install(update){
+ if(!await prepare())return
+ updating=true
+ let progress
+ try{
+  progress=await progressWindow(main,appDir,update.version)
+  const execPath=await applyUpdate({update,current:version,platform:edition,arch:process.arch,
+   profile,appDir,local:process.env.LOCALAPPDATA,...progress,
+   snapshot:async()=>{
+    if(!await saveBeforeChange())throw Error('Hãy lưu công việc trước khi cập nhật.')
+    await store.snapshot()
+   }})
+  app.relaunch({execPath,args:[]})
+  exit=true
+ }catch(e){
+  noticed=''
+  const cancelled=progress?.signal.aborted
+  progress?.close()
+  if(!cancelled){
+   const detail=/^(Không |Cần |Hãy |Thông tin |Bản phát hành )/.test(e.message)?e.message:'Kiểm tra kết nối, quyền cài đặt và dung lượng trống. Bạn có thể thử lại trong Cài đặt.'
+   await dialog.showMessageBox(main,{type:'error',message:'Chưa hoàn tất cập nhật',detail,buttons:['Đóng']})
+  }
+ }finally{
+  progress?.close()
+  updating=false
+ }
+ if(exit)app.quit()
+}
 async function check(manual){
  if(checking)return
  checking=true
@@ -114,9 +145,13 @@ async function check(manual){
   }
   if(!manual&&(!main.isVisible()||noticed===update.version))return
   noticed=update.version
+  const stable=channel==='stable'
   const {response}=await dialog.showMessageBox(main,{type:'info',message:'Đã có '+productName+' '+update.version,
-   detail:'Hãy lưu công việc trước khi nâng cấp. Planora sẽ sao lưu kho rồi mở trang phát hành. Tải '+update.asset+' và thoát hẳn Planora trước khi cài.\n'+update.digest,buttons:['Sao lưu và xem bản tải','Để sau'],cancelId:1})
-  if(response===0&&await prepare()){
+   detail:stable?'Planora sẽ tải và kiểm tra bộ cài, sao lưu dữ liệu, cài đặt rồi tự mở lại. Hãy lưu công việc trước khi tiếp tục. Hệ điều hành có thể yêu cầu xác nhận.':'Planora sẽ sao lưu kho rồi mở trang phát hành Beta.',
+   buttons:[stable?'Cập nhật':'Sao lưu và xem bản tải','Để sau'],defaultId:0,cancelId:1})
+  if(response!==0)return
+  if(stable)return await install(update)
+  if(await prepare()){
    await store.snapshot()
    await shell.openExternal(update.link)
   }
@@ -125,6 +160,7 @@ async function check(manual){
  }finally{checking=false}
 }
 async function quit(){
+ if(updating)return
  show()
  if(!main.webContents.isCrashed()&&!await prepare())return
  exit=true
@@ -134,7 +170,7 @@ function menus(){
  const lock=()=>{show();main.webContents.send('planora:lock')}
  const menu=[{label:'Mở '+productName,click:show},{label:'Khóa ngay',accelerator:'CmdOrCtrl+Shift+L',click:lock},
   {type:'separator'},{label:'Kiểm tra cập nhật…',click:()=>{show();check(true)}},
-  {label:'Sao lưu trên máy',click:async()=>{try{show();if(await prepare())await shell.openPath(await store.snapshot())}catch{onError(Error('Không thể sao lưu.'))}}},
+  {label:'Sao lưu trên máy',click:async()=>{if(updating)return;try{show();if(await prepare())await shell.openPath(await store.snapshot())}catch{onError(Error('Không thể sao lưu.'))}}},
   {type:'separator'},{label:'Đăng xuất và thoát',accelerator:'CmdOrCtrl+Q',click:quit}]
  const trayIcon=nativeImage.createFromPath(icon).resize({width:18,height:18})
  tray=new Tray(trayIcon)
@@ -224,6 +260,6 @@ else{
  protocol.registerSchemesAsPrivileged([{scheme:'planora-home',privileges:{standard:true,secure:true}}])
  app.on('second-instance',show)
  app.on('activate',show)
- app.on('before-quit',()=>{exit=true;server?.lock();server?.close()})
+ app.on('before-quit',event=>{if(updating&&!exit){event.preventDefault();return}exit=true;server?.lock();server?.close()})
  app.whenReady().then(boot).catch(e=>{onError(e);exit=true;app.quit()})
 }

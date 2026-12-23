@@ -40,7 +40,9 @@ Hai chế độ dưới đây chỉ chạy bước ghi GitHub Releases khi chủ
 
 Để chỉ thử Beta, chọn **beta**. Khi cần phát hành chính thức, mở [Releases](https://github.com/ntan07-cmd/planora-releases/releases), kiểm tra bản nháp, commit, mã SHA-256, ba bộ cài, mẫu HTML và ghi chú thay đổi. Thử chính bộ cài trong bản nháp. Chỉ khi quyết định phát hành, bỏ chọn pre-release, đặt Latest và bấm **Publish release**. Không có quy trình nào tự bấm bước này. Giới hạn quyền ghi kho cho những người được phép quản lý bản phát hành.
 
-Ứng dụng kiểm tra sau khi mở, mỗi 6 giờ hoặc khi bấm **Kiểm tra cập nhật**. Khi xác nhận, ứng dụng sao lưu kho rồi mở trang tải. Người dùng thoát hẳn ứng dụng và tự cài. Việc push, tải artifact hoặc tạo nháp không kích hoạt cập nhật Stable.
+Ứng dụng kiểm tra sau khi mở, mỗi 6 giờ hoặc khi bấm **Kiểm tra cập nhật**. Stable từ 6.2.0 chỉ cài khi người dùng bấm **Cập nhật**. Các bản cũ và Beta vẫn mở trang tải. Giữ quy trình tạo nháp bằng GitHub Actions trên main, không thay bộ cài hoặc SHA256SUMS.txt bằng tệp tải tay. Trình cập nhật kiểm tra người tạo bản phát hành và người tải tệp là github-actions[bot], kiểm tra SHA-256 của cả hai qua API GitHub, đối chiếu tệp tổng, rồi kiểm tra lại Latest trước khi sao lưu. Hệ thống tin cậy tài khoản GitHub và quy trình Actions của kho. SHA-256 không thay thế chứng thư nhà phát hành.
+
+Trên Windows, bộ cài chạy theo tài khoản hiện tại qua Windows Shell với tham số /S và cài vào thư mục riêng theo phiên bản. Trên macOS, ứng dụng gắn DMG chỉ đọc, chép sang cùng ổ đĩa, kiểm tra chữ ký ad hoc và hoán đổi nguyên tử hai thư mục. Bản cũ nằm trong thư mục ẩn .planora-* cạnh ứng dụng. Dữ liệu cá nhân ở riêng. Hệ điều hành có thể chặn hoặc yêu cầu xác nhận. Chạy thử với tài khoản kiểm thử trước khi phân phối rộng. Việc push, tải artifact hoặc tạo nháp không kích hoạt cập nhật Stable.
 
 ## Nếu cần quay lại
 

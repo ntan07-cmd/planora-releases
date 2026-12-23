@@ -17,7 +17,7 @@ for(const [key,value] of Object.entries({...info,edition:mac?'darwin':'win32',ma
  assert.equal(actual[key],value,key+' in '+filename)
 assert.equal(existsSync(join(root,'demo.html')),info.channel==='dev')
 const binary=mac?join(runtime,'MacOS',info.productName):join(runtime,info.productName+'.exe')
-for(const path of [binary,join(root,'native',mac?'verify':'verify.exe')]){
+for(const path of [binary,join(root,'native',mac?'verify':'verify.exe'),join(root,'native',mac?'update':'update.exe')]){
  const fd=openSync(path)
  const bytes=Buffer.alloc(4096)
  try{readSync(fd,bytes)}finally{closeSync(fd)}

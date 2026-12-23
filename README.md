@@ -12,7 +12,7 @@ Lịch tuần và tháng, công việc, mục tiêu năm, tài chính, ghi chú,
 
 [Tải trang chủ đảo bốn mùa mẫu](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Island.html) · [Các phiên bản và mã SHA-256](https://github.com/ntan07-cmd/planora-releases/releases)
 
-Bản thử nghiệm 6.1.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
+Planora 6.2.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
 
 ## Cài đặt
 
@@ -33,7 +33,9 @@ Không đặt mật khẩu, khóa API hay thông tin cần bảo mật trên tra
 - Chọn **Cài đặt → Sao lưu kèm tệp** để lưu bản .ntvault. Giữ riêng tệp HTML và mật khẩu tại thời điểm sao lưu. Chuyển từ bản web bằng cách xuất .ntvault rồi dùng **Khôi phục từ bản sao lưu** khi đăng nhập. Khôi phục sẽ thay thế dữ liệu trong kho đích.
 - Sau lần đăng nhập thành công, có thể đặt lại mật khẩu bằng xác thực trên chính tài khoản hệ điều hành nếu đã lưu được khóa khôi phục. Windows cần Windows 11 và Windows Hello. Các bản sao lưu cũ vẫn cần mật khẩu cũ.
 - Kết nối AI là tùy chọn. Khi bật, các dữ liệu cần phân tích sẽ được gửi tới nhà cung cấp đã chọn. Ứng dụng không thực hiện chuyển khoản.
-- Kho này phân phối bộ cài và mẫu dùng chung. Ứng dụng kiểm tra bản phát hành mới khi mở, mỗi 6 giờ hoặc khi bấm **Kiểm tra cập nhật**. Thay đổi mã nguồn không làm máy tự cài phiên bản mới. Khi có thông báo, lưu tài liệu, sao lưu, thoát hẳn rồi cài bản mới. Thư mục dữ liệu tách riêng với chương trình.
+- Nếu đang dùng 6.1.1 hoặc cũ hơn, chọn **Sao lưu và xem bản tải**, chọn **Đăng xuất và thoát**, rồi cài 6.2.0 thủ công một lần. Giữ thư mục dữ liệu và trang chủ hiện tại.
+- Từ 6.2.0 Stable, chọn **Cập nhật** khi có phiên bản mới. Planora tự tải, kiểm tra SHA-256, sao lưu dữ liệu và trang chủ, cài đặt rồi mở lại. Bạn có thể hủy khi đang tải. Hãy lưu bản nháp và đóng các hộp thoại trước. Khi ứng dụng mở lại, nhập mật khẩu để tiếp tục.
+- Ứng dụng kiểm tra sau khi mở, mỗi 6 giờ hoặc khi chọn **Kiểm tra cập nhật**. Chọn **Để sau** nếu chưa sẵn sàng. Hệ điều hành có thể yêu cầu xác nhận hoặc chặn bộ cài. Trên Mac, giữ tên Planora.app và đặt trong thư mục Applications có quyền ghi, chẳng hạn ~/Applications. Không chạy từ ổ DMG.
 
 ## Dev, Beta và Stable
 
