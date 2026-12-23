@@ -1,0 +1,213 @@
+import {app,BrowserWindow,Menu,Tray,nativeImage,ipcMain,WebContentsView,session,protocol,dialog,safeStorage,shell} from 'electron'
+import {createApp} from '../server/index.mjs'
+import {storage} from './data.mjs'
+import {release} from './releases.mjs'
+import {join} from 'node:path'
+import {readProfile} from './profile.mjs'
+import {existsSync,readFileSync,writeFileSync} from 'node:fs'
+import {randomUUID,randomBytes} from 'node:crypto'
+import {execFile} from 'node:child_process'
+import {once} from 'node:events'
+const appDir=app.getAppPath()
+const {edition,version}=JSON.parse(readFileSync(join(appDir,'package.json')))
+const win=edition==='win32'
+app.setName('Planora')
+if(process.platform==='win32')app.setAppUserModelId('app.planora.desktop')
+const base=process.platform==='win32'?process.env.LOCALAPPDATA:app.getPath('appData')
+const dir=join(base,'Planora','Data')
+const icon=join(appDir,'icon.png')
+let tray,main,server,store,homeView,local,exit=false,saving,checking=false,noticed='',wantHome=false
+const onError=e=>dialog.showErrorBox('Planora',e.message||'Không thể hoàn tất thao tác.')
+function show(){
+ if(!main||main.isDestroyed())return
+ if(main.isMinimized())main.restore()
+ main.show();main.focus()
+}
+function hideHome(){
+ if(!homeView)return
+ main.contentView.removeChildView(homeView)
+ homeView.webContents.close({waitForBeforeUnload:false})
+ homeView=null
+}
+function position(){
+ if(!homeView)return
+ const [width,height]=main.getContentSize()
+ homeView.setBounds({x:0,y:72,width,height:Math.max(0,height-72)})
+}
+const security={nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,webviewTag:false,allowRunningInsecureContent:false,devTools:false}
+function forbid(ses){
+ ses.setPermissionRequestHandler((_wc,_perm,reply)=>reply(false))
+ ses.setPermissionCheckHandler(()=>false)
+ ses.on('will-attach-webview',e=>e.preventDefault())
+}
+function restrict(wc){
+ wc.setWindowOpenHandler(()=>({action:'deny'}))
+ wc.on('will-navigate',e=>e.preventDefault())
+ wc.on('will-attach-webview',e=>e.preventDefault())
+}
+const start='planora-home://local/index.html'
+let guest
+async function renderHome(){
+ if(!wantHome||!store.hasHome()){hideHome();return}
+ if(homeView)return
+ const view=new WebContentsView({webPreferences:{...security,session:guest}})
+ homeView=view
+ restrict(view.webContents)
+ view.webContents.on('will-frame-navigate',e=>e.preventDefault())
+ main.contentView.addChildView(view)
+ position()
+ try{await view.webContents.loadURL(start)}catch{if(homeView===view)hideHome()}
+}
+function initGuest(){
+ // Non-persistent, independent session. No preload, network, IPC or local filesystem.
+ guest=session.fromPartition('home-'+randomUUID())
+ forbid(guest)
+ guest.on('will-download',e=>e.preventDefault())
+ guest.webRequest.onBeforeRequest((d,done)=>done({cancel:!(d.url===start||/^(data|blob):/.test(d.url))}))
+ guest.protocol.handle('planora-home',req=>{
+  if(req.url!==start)return new Response(null,{status:404})
+  return new Response(store.readHome(),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+   'Content-Security-Policy':"default-src 'none'; sandbox allow-scripts; script-src 'unsafe-inline' data: blob:; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'",
+   'X-DNS-Prefetch-Control':'off','Referrer-Policy':'no-referrer'}})
+ })
+}
+function guard(name,fn){
+ ipcMain.handle('planora:'+name,(ev,...args)=>{
+  if(ev.sender!==main.webContents||ev.senderFrame!==main.webContents.mainFrame||ev.senderFrame.url.split('#')[0]!==local)throw Error('Nguồn không hợp lệ.')
+  return fn(...args)
+ })
+}
+function saveBeforeChange(){
+ if(saving)return Promise.resolve(false)
+ return new Promise(resolve=>{
+  const timer=setTimeout(()=>saving?.(false),10000)
+  saving=ok=>{clearTimeout(timer);saving=null;resolve(ok===true)}
+  main.webContents.send('planora:save')
+ })
+}
+async function prepare(){
+ if(!await saveBeforeChange()){
+  await dialog.showMessageBox(main,{type:'info',message:'Hãy lưu bản nháp và đóng các hộp thoại rồi thử lại.'})
+  return false
+ }
+ return true
+}
+async function check(manual){
+ if(checking)return
+ checking=true
+ try{
+  const update=await release(version,edition,process.arch)
+  if(!update){
+   if(manual)await dialog.showMessageBox(main,{message:'Planora '+version,detail:'Chưa có bản phát hành mới cho thiết bị này trên kênh GitHub.'})
+   return
+  }
+  if(!manual&&(!main.isVisible()||noticed===update.version))return
+  noticed=update.version
+  const {response}=await dialog.showMessageBox(main,{type:'info',message:'Đã có Planora '+update.version,
+   detail:'Hãy lưu công việc trước khi nâng cấp. Planora sẽ sao lưu kho rồi mở trang phát hành. Tải '+update.asset+' và thoát hẳn Planora trước khi cài.\n'+update.digest,buttons:['Sao lưu và xem bản tải','Để sau'],cancelId:1})
+  if(response===0&&await prepare()){
+   await store.snapshot()
+   await shell.openExternal(update.link)
+  }
+ }catch(e){
+  if(manual)onError(Error('Không kiểm tra được GitHub hoặc không thể sao lưu. Chưa cài thay đổi nào.'))
+ }finally{checking=false}
+}
+async function quit(){
+ show()
+ if(!main.webContents.isCrashed()&&!await prepare())return
+ exit=true
+ app.quit()
+}
+function menus(){
+ const lock=()=>{show();main.webContents.send('planora:lock')}
+ const menu=[{label:'Mở Planora',click:show},{label:'Khóa ngay',accelerator:'CmdOrCtrl+Shift+L',click:lock},
+  {type:'separator'},{label:'Kiểm tra cập nhật…',click:()=>{show();check(true)}},
+  {label:'Sao lưu trên máy',click:async()=>{try{show();if(await prepare())await shell.openPath(await store.snapshot())}catch{onError(Error('Không thể sao lưu.'))}}},
+  {type:'separator'},{label:'Đăng xuất và thoát',accelerator:'CmdOrCtrl+Q',click:quit}]
+ const trayIcon=nativeImage.createFromPath(icon).resize({width:18,height:18})
+ tray=new Tray(trayIcon)
+ tray.setToolTip('Planora')
+ tray.setContextMenu(Menu.buildFromTemplate(menu))
+ tray.on('click',show)
+ Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Planora',submenu:menu},{label:'Chỉnh sửa',submenu:['undo','redo','cut','copy','paste','selectAll'].map(role=>({role}))},{label:'Cửa sổ',submenu:[{role:'minimize'},{role:'close'}]}]))
+}
+function verify(){
+ const helper=join(appDir,'native',win?'verify.exe':'verify')
+ return new Promise(resolve=>execFile(helper,[],{windowsHide:false,timeout:125000},e=>resolve(!e)))
+}
+async function boot(){
+ store=storage(dir)
+ 
+ const marker=join(dir,'opened-'+version)
+ if(existsSync(store.file)&&!existsSync(marker))await store.snapshot()
+ const secret=randomBytes(32).toString('hex')
+ const device={secret,verify,snapshot:store.snapshot,defaultUsername:'Planora',
+  protect(key){
+   if(!['darwin','win32'].includes(process.platform)||!safeStorage.isEncryptionAvailable())throw Error('Kho hệ điều hành chưa sẵn sàng.')
+   return safeStorage.encryptString(key.toString('base64'))
+  },
+  unprotect:wrapped=>Buffer.from(safeStorage.decryptString(Buffer.from(wrapped)),'base64')}
+ server=createApp({dir,device})
+ server.listen(0,'127.0.0.1')
+ await once(server,'listening')
+ local='http://127.0.0.1:'+server.address().port+'/'
+ const ses=session.defaultSession
+ forbid(ses)
+ ses.webRequest.onBeforeSendHeaders((details,done)=>{
+  const url=details.url
+  if(url.startsWith(local)&&details.webContentsId===main?.webContents.id){
+   details.requestHeaders['X-Planora-App']=secret
+   return done({requestHeaders:details.requestHeaders})
+  }
+  done({cancel:!/^blob:|^data:/.test(url)})
+ })
+ ses.on('will-download',(e,item,wc)=>{
+  if(wc!==main.webContents||!item.getURL().startsWith('blob:'))e.preventDefault()
+ })
+ initGuest()
+ main=new BrowserWindow({width:1390,height:920,minWidth:900,minHeight:640,show:false,icon,autoHideMenuBar:true,backgroundColor:'#f6f9f7',
+  webPreferences:{...security,preload:join(appDir,'desktop','preload.cjs'),additionalArguments:['--planora-version='+version,win?'--planora-windows':'--planora-mac']}})
+ restrict(main.webContents)
+ main.webContents.on('render-process-gone',()=>{server.lock();hideHome();if(!exit)main.loadURL(local).catch(onError)})
+ main.on('resize',position)
+ main.on('close',e=>{if(!exit){e.preventDefault();main.hide()}})
+ main.on('session-end',()=>{exit=true;server.lock()})
+ const skinPath=join(dir,'appearance.json')
+ guard('appearance',value=>{
+  if(value===undefined){
+   try{return JSON.parse(readFileSync(skinPath,'utf8'))}catch{return {}}
+  }
+  const {night,season,flower}=value
+  if(typeof night==='boolean'&&['spring','summer','autumn','winter'].includes(season)&&['apricot','peach'].includes(flower))
+   writeFileSync(skinPath,JSON.stringify({night,season,flower}),{mode:0o600})
+ })
+ guard('lock',()=>{server.lock();return true})
+ guard('saved',ok=>saving?.(ok))
+ guard('view',v=>{wantHome=v===true;return renderHome()})
+ guard('hasHome',()=>store.hasHome())
+ guard('profile',()=>store.hasHome()?readProfile(store.readHome().toString('utf8')):null)
+ guard('install',async html=>{
+
+  const {response}=await dialog.showMessageBox(main,{message:store.hasHome()?'Thay trang chủ hiện tại?':'Kích hoạt trang chủ?',
+   detail:'Chỉ dùng HTML từ người bạn tin cậy. App giữ một bản trên máy. Luôn nhập mật khẩu qua nút Đăng nhập trên thanh Planora.',buttons:['Xác nhận','Hủy'],cancelId:1})
+  if(response!==0)return false
+  store.install(html);return true
+ })
+ guard('check',async()=>{setTimeout(()=>check(true),150)})
+ menus()
+ await main.loadURL(local)
+
+ writeFileSync(marker,'ok',{mode:0o600})
+ show()
+ setTimeout(()=>check(false),25000).unref()
+ setInterval(()=>check(false),6*3600000).unref()
+}
+if(!app.requestSingleInstanceLock())app.quit()
+else{
+ protocol.registerSchemesAsPrivileged([{scheme:'planora-home',privileges:{standard:true,secure:true}}])
+ app.on('second-instance',show)
+ app.on('activate',show)
+ app.on('before-quit',()=>{exit=true;server?.lock();server?.close()})
+ app.whenReady().then(boot).catch(e=>{onError(e);exit=true;app.quit()})
+}

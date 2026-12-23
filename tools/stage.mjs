@@ -1,0 +1,74 @@
+import fs from 'node:fs'
+import {join} from 'node:path'
+import {Script} from 'node:vm'
+import {fileURLToPath} from 'node:url'
+process.chdir(fileURLToPath(new URL('..',import.meta.url)))
+const platform=process.argv[2],win=platform==='win32'
+if(!['win32','darwin'].includes(platform))throw Error('Cần win32 hoặc darwin')
+const dest=join('stage',platform,'app')
+const read=p=>fs.readFileSync(p,'utf8')
+for(const dir of ['public','desktop','server'])fs.mkdirSync(join(dest,dir),{recursive:true})
+const put=(path,bytes)=>fs.writeFileSync(join(dest,path),bytes)
+const neutral=s=>s.replaceAll('trên Mac','trên máy').replaceAll('trên máy chủ trên máy','trên máy').replaceAll('⌘','Ctrl')
+for(const dir of ['server','desktop'])for(const p of fs.readdirSync(dir)){
+ if(!/\.(mjs|cjs)$/.test(p))continue
+ const path=join(dir,p)
+ put(path,neutral(read(path)))
+}
+let s=read('public/index.html')
+function swap(a,b){
+ const i=s.indexOf(a)
+ if(i<0)throw Error(a)
+ s=s.slice(0,i)+b+s.slice(i+a.length)
+}
+function replaceArea(a,b,str){
+ const i=s.indexOf(a),j=s.indexOf(b,i)
+ if(i<0||j<0)throw Error(a)
+ s=s.slice(0,i)+str+'\n'+s.slice(j)
+}
+swap("night=!night;paintTheme()", "night=!night;desk.appearance({night,season,flower});paintTheme()")
+swap("function applySeason(){", "function applySeason(){desk.appearance({night,season,flower});")
+
+swap('</style>',read('desktop/client.css')+'</style>')
+swap('  token=r.token\n  enter(r.data','  token=r.token\n  connectAccount(r)\n  enter(r.data')
+swap("  status:async()=>","  profile:()=>call('status'),signin:async(path,username,password)=>begin(await call(path,{username,password})),\n  status:async()=>")
+swap("frame({password,rev:session?.rev||0},[file])","frame({password,username:profileName||'Planora',rev:session?.rev||0},[file])")
+replaceArea('async function auth(){','const navItems=',read('desktop/client.js')+'\nfunction auth(){return desktopLogin()}')
+swap(" case 'login':return auth()",` case 'login':return auth()
+ case 'recover':return desktopLogin(true)
+ case 'homepage-file':return choosePage()
+ case 'lock-planora':return lockDesktop()
+ case 'update-planora':closeModal();return desk.check()`)
+swap("  <hr>\${line('leave'",`  \${!session.demo?line('lock-planora','LockKeyhole','Khóa ngay'):''}
+  <hr>\${line('leave'`)
+swap("\${button('leave',demo?",`<section class="configGroup"><h3>Planora · v\${desk.version}</h3>
+ \${button('homepage-file','Thay trang chủ','Upload','popLine')}
+ \${button('update-planora','Kiểm tra cập nhật','Download','popLine')}
+ \${!demo?button('lock-planora','Khóa ngay','LockKeyhole','popLine'):''}</section>
+ \${button('leave',demo?`)
+swap('\nhomepage()\n','\nbootPlanora().catch(error)\n')
+{
+ swap('else forest(c,night,season,flower)','else {forest(c,night,season,flower);drawing[season+flower+night]=c}')
+ swap('function homepage(){','function homepage(){if(!islandProfile)return windowsHome()')
+ swap("document.title='Minh An — Design & Code'","document.title=islandProfile.name+' — Design & Code'")
+ swap('<b>Minh An</b></a>','<b>${clean(islandProfile.name)}</b></a>')
+ swap('<h1>Minh An<span>','<h1>${clean(islandProfile.name)}<span>')
+ swap('Mình thiết kế giao diện và phát triển ứng dụng web.','${clean(islandProfile.headline)}')
+ swap(' TP. Hồ Chí Minh <i>', ' ${clean(islandProfile.city)} <i>')
+ replaceArea("const info=[['Mình là An'", " ['Thiết kế'", "const info=[['Mình là '+clean(islandProfile.short),clean(islandProfile.description),'MapPin',clean(islandProfile.city),'GraduationCap',clean(islandProfile.major)],")
+ swap("T('STUDY',","T(islandProfile?.school||'STUDY',")
+ swap('aria-label="Minh An">${logo}<b>Minh An</b>', 'aria-label="${clean(islandProfile?.name||accountName())}">${logo}<b>${clean(islandProfile?.name||accountName())}</b>')
+ swap("document.title=title+' · Minh An'","document.title=title+' · '+(islandProfile?.name||accountName())")
+ s=s.replaceAll('<b>Minh An</b><small>', '<b>\${clean(accountName())}</b><small>')
+ swap('Chào An<span>','Chào \${clean(islandProfile?.short||accountName())}<span>')
+ swap('Minh An – Thiết kế và lập trình tại TP. Hồ Chí Minh.','Planora')
+ s=neutral(s).replaceAll('Minh An','Planora').replaceAll(' — Design & Code</title>','</title>')
+ if(!win)s=s.replaceAll('Ctrl','⌘')
+
+}
+new Script(s.split('<script>')[1].split('</script>')[0])
+put('public/index.html',s)
+const {version}=JSON.parse(read('package.json'))
+put('package.json',JSON.stringify({name:'planora',productName:'Planora',type:'module',version,main:'desktop/main.mjs',edition:platform}))
+if(fs.existsSync('assets/icon.png'))fs.copyFileSync('assets/icon.png',join(dest,'icon.png'))
+console.log(dest)

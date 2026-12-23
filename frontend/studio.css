@@ -1,0 +1,126 @@
+/* Notebook */
+.writer{--notes-h:max(630px,calc(100dvh - 222px));display:grid;grid-template-columns:minmax(255px,25%) minmax(0,1fr);height:var(--notes-h);background:var(--panel);border:1px solid var(--line);border-radius:23px;box-shadow:var(--shadow);overflow:hidden}
+.noteList{display:flex;min-height:0;min-width:0;flex-direction:column;padding:21px 16px 12px;background:color-mix(in srgb,var(--soft) 58%,var(--panel));border-right:1px solid var(--line)}
+.noteList h3{font-size:1.04rem;display:flex;align-items:center;gap:8px}
+.noteList #noteTotal{background:var(--tint);color:var(--accent);padding:4px 7px;border-radius:30px;font-size:.73rem}
+.noteList .search{padding-inline:11px;margin:15px 0 10px;flex:none}
+.noteList .search input{width:100%;font-size:.86rem;padding:10px 0}
+.noteList .newpage{height:31px;width:31px;border:none;color:var(--accent);background:var(--tint);border-radius:10px}
+.noteList .segments{background:color-mix(in srgb,var(--line) 48%,transparent);display:grid;grid-template-columns:repeat(3,1fr);flex:none;border:0}
+.noteList .segments button{font-size:.78rem;padding:7px 3px}
+#noteStack{overflow:auto;scrollbar-width:thin;min-height:0;flex:1;margin:13px -4px 10px;padding:1px 4px}
+.snippet{padding:15px;text-align:left;width:100%;border:1px solid transparent;background:transparent;border-radius:16px;margin-bottom:5px;display:block}
+.snippet:hover{background:var(--panel)}.snippet.current{border-color:color-mix(in srgb,var(--accent) 24%,var(--line));background:color-mix(in srgb,var(--tint) 72%,var(--panel))}
+.snippet .spread{font-size:.74rem;color:var(--accent)}.snippet .row{gap:6px;overflow-wrap:anywhere}
+.snippet b{display:block;font-size:.96rem;line-height:1.35;letter-spacing:-.025em;margin-top:8px;overflow-wrap:anywhere}
+.snippet p{font-size:.82rem;line-height:1.55;color:var(--muted);margin-top:6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.snippet small{font-size:.73rem;margin-top:8px}
+.noteActions{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding-top:13px;border-top:1px solid var(--line)}
+.private .noteActions .btn{padding-inline:6px;gap:5px;height:36px;border-radius:11px;font-size:.8rem}.noteActions .btn svg{width:16px}
+.padMount{min-width:0;min-height:0;overflow:hidden}.studio.inlinepad{display:flex;flex-direction:column;height:100%;position:relative;overflow:hidden}
+.inlinepad .stHead{background:var(--panel);padding:13px 19px;border-bottom:1px solid var(--line)}.inlinepad .stHead>.row{gap:3px}
+.inlinepad .noteStatus{font-size:.8rem;color:var(--muted);margin-left:9px}.inlinepad .stHead .primary{margin-left:7px}
+.inlinepad .stBody{background:var(--panel)}.inlinepad .stFoot{padding:11px 22px}
+.notestudio .stBar{padding:7px 17px;background:color-mix(in srgb,var(--soft) 60%,var(--panel));gap:2px;justify-content:safe center}
+.notestudio .stBar .blockType{width:116px;font-size:.82rem;background-color:var(--panel);padding-right:28px;border-radius:9px}
+.notestudio .stBar button[data-tool][title]{width:33px;height:32px;border-radius:8px}.notestudio .stBar button .ico{width:16px}
+.notestudio .stBar .barsep{margin:0 5px}
+.notestudio .paperWrap{padding:0;scrollbar-width:thin}.notestudio .paper{border-radius:0;box-shadow:none;max-width:925px;padding:clamp(22px,3.1vw,50px) clamp(24px,4.3vw,70px)}
+.notestudio .paper .noteTitle{font-size:clamp(24px,2.25vw,36px);margin:0 0 8px;letter-spacing:-.053em}
+.notemeta{font-size:.81rem;display:flex;align-items:center;gap:8px;color:var(--muted);padding-bottom:19px;margin-bottom:19px;border-bottom:1px solid var(--line)}
+.notemeta svg:nth-of-type(2){margin-left:9px}.notemeta input{background:none;border:none;padding:4px 0;font-size:inherit;flex:1;border-radius:4px}
+.notestudio .rich,.notestudio .rich p{font-size:1rem;line-height:1.85;letter-spacing:-.009em}
+.notestudio .rich .chartBlock{padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:default;position:relative;background:var(--panel);margin:20px 0}
+.notestudio .rich .chartBlock .gcap{display:flex;justify-content:flex-start;align-items:center;gap:7px;padding:9px 14px;font-weight:700;font-size:.81rem;color:var(--ink);background:var(--panel);border-bottom:1px solid var(--line)}
+.rich .chartBlock .gcap svg{color:var(--accent)}.rich .chartBlock .gcap small{font-weight:400;font-size:.72rem;margin-left:auto}
+.notestudio .rich .chartBlock>svg{background-color:#fafcfb;background-image:radial-gradient(#cad7d4 1px,transparent 1px);background-size:16px 16px;padding:18px 9px;cursor:pointer;min-height:158px}
+.rich .chartBlock .graphFiles{justify-content:flex-start;padding:8px 12px;gap:6px;margin:0;border-top:1px solid var(--line)}.graphFiles:empty{display:none}
+.notestudio .chartBlock>div:last-child{justify-content:flex-end;padding:8px 12px;gap:4px;border-top:1px solid var(--line);background:var(--panel)}
+.notestudio .chartBlock .btn{font-size:.76rem;padding:0 10px;height:29px;border:none;color:var(--muted);background:var(--soft)}
+.notestudio .chartBlock .btn:first-child{color:var(--accent);background:var(--tint)}
+.writer.hidelist,.writer.wide{grid-template-columns:minmax(0,1fr)}.writer.hidelist .noteList,.writer.wide .noteList{display:none}
+.writer.wide{position:fixed;inset:0;border:0;border-radius:0;z-index:15;height:100dvh}.notes:has(.writer.wide) .wtop{display:none}.notes:has(.writer.wide) .content{animation:none}
+@media(max-width:960px){.inlinepad .stHead{padding:12px}.notestudio .paper{padding:26px}.inlinepad .stHead .btn svg{display:none}.noteActions .btn svg{display:none}}
+@media(max-width:800px){.writer{height:max(505px,calc(100dvh - 210px));grid-template-columns:1fr}.writer:not(.editing) .padMount,.writer.editing .noteList{display:none}.noteList{border:0}.inlinepad .stHead{padding:8px}.inlinepad .noteStatus{font-size:.72rem;margin-left:2px}.inlinepad .stHead button[data-tool][title]{width:29px}.inlinepad .stHead .btn{height:31px;padding:0 10px;font-size:.78rem}.notestudio .paper{padding:19px}.notestudio .stFoot{padding:8px 11px}.inlinepad .stFoot .btn{padding-inline:10px}.notestudio .stBar{padding:5px 8px}.inlinepad .stHead .primary{margin-left:0}}
+
+
+/* Diagram workspace */
+dialog.graphstudio[open]{max-width:none;width:100vw;height:100dvh;border:0;border-radius:0;--tone:#187362;--accent:#197c69;--tint:#e0f4ee}
+[data-theme=dark] dialog.graphstudio{--tone:#176d5d;--accent:#89e2cb;--tint:#244c45}
+.graphstudio .stHead{padding:12px 18px}.graphstudio .stTitle{flex:1}.graphTitle{font-size:1.03rem;letter-spacing:-.025em;font-weight:bold;background:none;border:1px solid transparent;max-width:470px;padding:5px 8px}
+.graphTitle:hover{border-color:var(--line)}
+.graphstudio .stBar{padding:8px 16px;justify-content:space-between}
+.graphstudio .stBar .row{gap:4px}.graphstudio .stBar .btn{border-radius:10px}
+.graphstudio .graphLayout{grid-template-columns:minmax(0,1fr) 277px}
+.graphLayout.hiddenProps{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.hiddenProps .inspector{display:none}
+.drawingBoard{position:relative;isolation:isolate;min-height:0;overflow:hidden}
+.graphstage{position:absolute;inset:0;background-color:#f6f8fa;background-image:radial-gradient(#c2cdd3 .95px,transparent 1px);cursor:default;outline:none}
+.graphstage.nogrid{background-image:none}.graphstage[data-mode=wire] *{cursor:crosshair}.graphstage[data-mode=pan],.graphstage[data-mode=pan] *{cursor:grab}.graphstage:active{cursor:grabbing}
+[data-theme=dark] .graphstage{background-color:#16211f;background-image:radial-gradient(#ffffff22 .95px,transparent 1px)}
+[data-theme=dark] .graphstage [data-node]>g:first-child rect[fill="transparent"]{fill:#f1f6ee}
+.shapeDock,.zoomDock,.mapDock{position:absolute;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 24px #1628340c,0 1px 3px #152f3310;border-radius:16px;padding:6px;user-select:none}
+.shapeDock{display:flex;align-items:center;gap:5px;flex-direction:column;left:18px;top:50%;transform:translateY(-50%)}
+.shapeDock .barsep{width:80%;height:1px}.shapeDock button{color:var(--muted)}
+.graphstudio .shapeDock button[data-tool][title]{height:40px;width:40px}
+.shapeDock button .ico{width:21px;height:21px;stroke-width:1.75}
+.zoomDock{display:flex;align-items:center;bottom:18px;left:18px;gap:2px;font-size:.8rem;font-weight:600;padding:4px}
+.mapDock{bottom:18px;right:18px;width:145px;height:89px;border-radius:12px;padding:9px;cursor:crosshair}
+.mapDock svg{display:block;pointer-events:none}
+.canvasEmpty:not([hidden]){position:absolute;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);padding:32px;box-shadow:var(--shadow);border-radius:24px;border:1px solid var(--line);text-align:center;width:min(375px,75%)}
+.canvasEmpty b{font-size:1.2rem;letter-spacing:-.04em}.canvasEmpty p{font-size:.86rem;margin-bottom:6px}.canvasEmpty .tile{border-radius:15px;width:50px;height:50px}
+.graphstudio .inspector{padding:22px;gap:17px;scrollbar-width:thin}.inspLabel{font-size:.67rem;letter-spacing:.14em;font-weight:bold;color:var(--muted)}
+.graphstudio .inspector h3{font-size:1.16rem;letter-spacing:-.04em}
+.inspector .keytips p{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:.83rem}
+kbd{display:inline-flex;border:1px solid var(--line);background:var(--soft);align-items:center;padding:2px 7px;border-radius:6px;font:12px/1.4 Inter,sans-serif;color:var(--muted);gap:4px}
+.graphstudio .inspector :is(label,b){font-size:.79rem;font-weight:600}
+.graphstudio .inspector :is(input,select,textarea){font-size:.88rem;padding:9px 11px;border-radius:9px}
+.graphstudio .inspector .btn{border-radius:10px;justify-content:center}
+.inspector .swatchRow{margin-top:10px;gap:8px;flex-wrap:wrap}.inspector .swatchRow button{width:25px;height:25px;border:1px solid #59747532}
+.swatchRow button.picked{outline:2px solid var(--accent);outline-offset:2px}
+.fonttools{align-items:end}.fonttools label{flex:1}.lineOptions{display:grid;gap:10px}
+.localLabel{position:absolute;width:180px;height:62px;z-index:6;resize:none;background:var(--panel);color:var(--ink);text-align:center;padding:8px;box-shadow:var(--shadow)}
+.lasso{pointer-events:none;position:absolute;border:1px solid #137762;background:#32997424}
+.graphstudio .stFoot{padding-block:8px}.graphstudio .stFoot small{font-size:.78rem}.graphstudio .stFoot .btn{border-radius:10px;height:31px;font-size:.78rem;padding-inline:11px}
+.graphstudio .attName{font-weight:500}
+dialog.templates[open]{width:min(870px,96vw)}.tmplGrid{display:grid;gap:14px;grid-template-columns:repeat(3,1fr)}
+.tmplGrid button{display:flex;flex-direction:column;gap:12px;border-radius:14px;background:var(--panel);padding:15px;justify-content:center;align-items:center;border:1px solid var(--line);font-size:.88rem}
+.tmplGrid button:hover{border-color:var(--accent);transform:translateY(-2px)}
+.tmplGrid svg{display:block;width:100%;height:145px;max-width:100%;background:#f5f8f7;border-radius:10px}
+@media(max-width:900px){.graphstudio .stBar .row{gap:1px}.graphstudio .stBar{padding:6px 9px}.mapDock{width:110px;height:67px}.graphstudio .graphLayout:not(.hiddenProps){grid-template-columns:minmax(0,1fr) 225px}.graphstudio .inspector{padding:14px}.graphstudio .stFoot .graphhint{display:none}.shapeDock{left:9px}.graphstudio .shapeDock button[data-tool][title]{height:34px;width:34px}}
+@media(max-width:740px){
+ .graphstudio .graphLayout:not(.hiddenProps){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(125px,27%)}
+ .graphstudio .inspector{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;font-size:.8rem;align-content:start;border-top:1px solid var(--line)}
+ .graphstudio .inspector .inspLabel,.graphstudio .inspector hr,.graphstudio .keytips,.graphstudio .inspector>p{display:none}
+ .graphstudio .inspector h3{grid-column:1/-1;font-size:.94rem}.graphstudio .inspector textarea{height:57px}
+ .graphstudio .stFoot{padding:6px 12px}.graphstudio .stFoot .row{width:100%}.gStats{margin-right:auto}
+ .mapDock{display:none}.zoomDock{bottom:8px;left:auto;right:7px}.shapeDock{top:8px;left:6px;transform:none;gap:2px;padding:3px}.shapeDock button .ico{width:17px;height:17px}
+ .canvasEmpty:not([hidden]){left:55%;width:min(290px,76%);padding:19px 9px;gap:8px}.canvasEmpty p{display:none}.canvasEmpty b{font-size:1rem}.canvasEmpty .row{gap:5px}.canvasEmpty .btn{padding:0 9px;font-size:.79rem}.canvasEmpty .btn .ico{display:none}
+ .tmplGrid{grid-template-columns:minmax(0,1fr)}.tmplGrid svg{height:100px}
+}
+@media(max-height:540px){.shapeDock{gap:0;flex-direction:row;top:10px;transform:none}.mapDock{display:none}}
+
+
+dialog.studio.confirmbox[open]{height:fit-content;min-height:0}
+dialog.studio.confirmbox[open] .stBody{flex:0 1 auto}
+dialog.studio.confirmbox.templates[open]{width:min(895px,94vw);max-height:86dvh}
+.tmplGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tmplGrid button{min-width:0}
+.tmplGrid svg{width:100%;height:159px;min-width:0}
+.diagramBar button[disabled]{opacity:.32;cursor:default}
+.notestudio .rich .chartBlock>svg{max-height:280px}
+@media(max-width:700px){.tmplGrid{grid-template-columns:minmax(0,1fr)}.tmplGrid svg{height:110px}.tmplGrid button{padding:9px}}
+
+[data-theme=dark] .graphstage [data-edge] text{stroke:#16211f!important;fill:#f1fcf8!important}
+[data-theme=dark] .graphstage [data-edge] path:first-of-type{stroke:#9bb3b5}
+[data-theme=dark] .graphstage [data-edge] path[stroke-width="3.5"]{stroke:#60eece}
+@media(max-width:700px){
+ .graphstudio .diagramBar{overflow-x:auto;scrollbar-width:thin;padding:5px 8px}
+ .graphstudio .diagramBar>.row{flex:none}.graphstudio .diagramBar .btn{height:32px}
+ .graphstudio .diagramBar button[data-tool][title]{width:31px;height:32px}
+ .graphstudio .diagramBar .barsep{margin-inline:2px}
+ .graphstudio .inspector:not(:has(label)){grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-block:10px;align-items:center}
+ .graphstudio .graphLayout:not(.hiddenProps):not(:has(.inspector label)){grid-template-rows:minmax(0,1fr) minmax(102px,16%)}
+ .graphstudio .inspector .btn{min-width:0}
+ .notestudio.inlinepad .stFoot{padding-inline:12px}.inlinepad .stFoot .btn{font-size:.77rem;gap:5px;padding:0 10px;height:35px}
+ .inlinepad .stHead .primary{margin-left:1px}
+}

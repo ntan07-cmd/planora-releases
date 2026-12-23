@@ -1,0 +1,21 @@
+{
+  "name": "planora",
+  "version": "6.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs --verify-ui && node tests/tests.cjs && node tests/features.cjs && node tests/motion.cjs && node tools/stage.mjs darwin && node tools/stage.mjs win32 && node --test tests/*.test.mjs",
+    "snapshot": "node tools/snapshot.mjs",
+    "stage": "npm run build && node tools/stage.mjs darwin && node tools/stage.mjs win32"
+  },
+  "devDependencies": {
+    "pe-library": "2.0.3",
+    "resedit": "3.1.1",
+    "jsdom": "26.1.0"
+  }
+}

@@ -34,3 +34,6 @@ Không đặt mật khẩu, khóa API hay thông tin cần bảo mật trên tra
 - Sau lần đăng nhập thành công, có thể đặt lại mật khẩu bằng xác thực trên chính tài khoản hệ điều hành nếu đã lưu được khóa khôi phục. Windows cần Windows 11 và Windows Hello. Các bản sao lưu cũ vẫn cần mật khẩu cũ.
 - Kết nối AI là tùy chọn. Khi bật, các dữ liệu cần phân tích sẽ được gửi tới nhà cung cấp đã chọn. Ứng dụng không thực hiện chuyển khoản.
 - Kho này phân phối bộ cài và mẫu dùng chung. Ứng dụng kiểm tra bản phát hành mới khi mở, mỗi 6 giờ hoặc khi bấm **Kiểm tra cập nhật**. Thay đổi mã nguồn không làm máy tự cài phiên bản mới. Khi có thông báo, lưu tài liệu, sao lưu, thoát hẳn rồi cài bản mới. Thư mục dữ liệu tách riêng với chương trình.
+## Mã nguồn và phát hành
+
+Bản 6.1.0 dùng Electron, Node.js, SQLite, NSIS và Zig. Tải mã nguồn từ nhánh main để phát triển. Gói mã nguồn tự động của tag v6.1.0 chỉ chứa tài liệu đi kèm lần tải đầu. Đọc [hướng dẫn đóng gói và phát hành](docs/BUILD.md) trước khi tạo bản mới. Chỉ sử dụng thông tin mẫu trong kho này.
