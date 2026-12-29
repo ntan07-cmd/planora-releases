@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.icns binary
+*.png binary
+*.ico binary
+*.woff binary
+assets/vendor.js -text
+assets/licenses.txt -text
+Planora-Island.html -text

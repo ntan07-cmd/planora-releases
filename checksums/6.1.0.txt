@@ -1,0 +1,4 @@
+c4a71cae58030c6cdcbfedf093099bf5c37fd3d255429d7fe0aea30f132f653b  Planora-Windows-arm64.exe
+1731061e463825b5a2fb509959a173d2ab22c03bec20563bc6c4ede86054bae9  Planora-Windows-x64.exe
+d8ea372fa313e617f3f9a97b87dec6364326039db73d2601054136b11c70c408  Planora-Mac-arm64.dmg
+73c0c4dfef41e4a596b51757a5c29f5ace43d11fd893d2408fd1bb5c7bbcfb05  Planora-Island.html

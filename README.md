@@ -1,1 +1,66 @@
-# planora
+# Planora Desktop
+
+Lịch tuần và tháng, công việc, mục tiêu năm, tài chính, ghi chú, sơ đồ và tài liệu trong một ứng dụng cá nhân. Dữ liệu lưu trên máy. Trang giới thiệu có thể thay đổi riêng cho từng người dùng.
+
+## Tải Planora
+
+| Máy | Bộ cài |
+| --- | --- |
+| Mac Apple Silicon M1 trở lên, macOS 13+ | [Tải cho macOS · DMG](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Mac-arm64.dmg) |
+| Windows 10/11, Intel hoặc AMD 64 bit | [Tải cho Windows x64 · EXE](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Windows-x64.exe) |
+| Windows 11 trên ARM, gồm Snapdragon | [Tải cho Windows ARM64 · EXE](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Windows-arm64.exe) |
+
+[Tải trang chủ đảo bốn mùa mẫu](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Island.html) · [Các phiên bản và mã SHA-256](https://github.com/ntan07-cmd/planora-releases/releases)
+
+Planora 6.3.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
+
+## Cài đặt
+
+1. Trên Mac, mở DMG, kéo Planora vào Applications, tháo ổ đĩa Planora rồi mở ứng dụng trong Applications. Trên Windows, chọn đúng kiến trúc trong Cài đặt → Hệ thống → Giới thiệu, mở EXE và làm theo hướng dẫn.
+2. Kéo trang HTML đã nhận vào cửa sổ Planora hoặc chọn **Chọn tệp HTML**. Nếu chưa có trang riêng, dùng mẫu ở trên. Kiểm tra nguồn tệp và bấm **Xác nhận**.
+3. Bấm **Đăng nhập** trong ứng dụng. Lần đầu, chọn tên đăng nhập và mật khẩu từ 8 ký tự. Lần sau chỉ cần nhập mật khẩu. Dùng **Cài đặt → Thay trang chủ** để chọn tệp khác, sau đó đăng xuất để xem.
+4. Đóng cửa sổ chỉ ẩn ứng dụng. Chọn **Khóa ngay** trước khi giao máy cho người khác. Phím tắt là ⌘⇧L trên Mac, Ctrl+Shift+L trên Windows. Đăng xuất và thoát hẳn sẽ kết thúc phiên.
+
+## Trang chủ riêng
+
+Tệp HTML dùng UTF-8, tối đa 16 MiB. Để giữ mẫu đảo, sửa các chuỗi văn bản trong khối JSON mang ID `planora-island-v1` ở đầu tệp. Planora dùng các trường này với phần hiển thị dựng sẵn. Với một giao diện viết hoàn toàn mới, bỏ khối JSON này, nhúng CSS và JS vào tệp và dùng nút đăng nhập của Planora bên ngoài vùng nội dung cách ly. Liên kết mạng và tệp phụ không được hỗ trợ. Việc mở HTML trong trình duyệt chỉ để xem trước.
+
+Không đặt mật khẩu, khóa API hay thông tin cần bảo mật trên trang giới thiệu. Tệp được sao chép vào máy và xuất hiện trước bước đăng nhập.
+
+## Dữ liệu và cập nhật
+
+- Trên Mac, dữ liệu nằm trong `~/Library/Application Support/Planora/Data/`. Trên Windows, mở `%LOCALAPPDATA%\Planora\Data\`.
+- Chọn **Cài đặt → Sao lưu kèm tệp** để lưu bản .ntvault. Giữ riêng tệp HTML và mật khẩu tại thời điểm sao lưu. Chuyển từ bản web bằng cách xuất .ntvault rồi dùng **Khôi phục từ bản sao lưu** khi đăng nhập. Khôi phục sẽ thay thế dữ liệu trong kho đích.
+- Sau lần đăng nhập thành công, có thể đặt lại mật khẩu bằng xác thực trên chính tài khoản hệ điều hành nếu đã lưu được khóa khôi phục. Windows cần Windows 11 và Windows Hello. Các bản sao lưu cũ vẫn cần mật khẩu cũ.
+- Từ 6.2.1, mặc định trong **Cài đặt → Trợ lý AI** là OpenRouter với `qwen/qwen4-35b-a3b`. Cần khóa OpenRouter nếu muốn gọi model này. Planora ưu tiên giá thấp và giới hạn giá mỗi triệu token ở 0,04 USD đầu vào và 0,25 USD đầu ra. Nếu API không đáp ứng, ứng dụng dùng quy tắc trên máy. Bạn vẫn có thể chọn OpenAI, Gemini hoặc model riêng.
+- Kết nối AI là tùy chọn. Khi bật, các dữ liệu cần phân tích sẽ được gửi tới nhà cung cấp đã chọn. Ứng dụng không thực hiện chuyển khoản.
+- Nếu đang dùng 6.1.1 hoặc cũ hơn, chọn **Sao lưu và xem bản tải**, chọn **Đăng xuất và thoát**, rồi cài 6.2.0 thủ công một lần. Giữ thư mục dữ liệu và trang chủ hiện tại.
+- Từ 6.2.0 Stable, chọn **Cập nhật** khi có phiên bản mới. Planora tự tải, kiểm tra SHA-256, sao lưu dữ liệu và trang chủ, cài đặt rồi mở lại. Bạn có thể hủy khi đang tải. Hãy lưu bản nháp và đóng các hộp thoại trước. Khi ứng dụng mở lại, nhập mật khẩu để tiếp tục.
+- Ứng dụng kiểm tra sau khi mở, mỗi 6 giờ hoặc khi chọn **Kiểm tra cập nhật**. Chọn **Để sau** nếu chưa sẵn sàng. Hệ điều hành có thể yêu cầu xác nhận hoặc chặn bộ cài. Trên Mac, giữ tên Planora.app và đặt trong thư mục Applications có quyền ghi, chẳng hạn ~/Applications. Không chạy từ ổ DMG.
+
+## Trợ lý đa tác vụ từ phiên bản 6.3.0
+
+Trong **Planora**, mở **Cài đặt → Trợ lý AI**, nhập khóa, bật **Dùng AI cho lịch, công việc, mục tiêu, tài chính, ghi chú và tài liệu** rồi chọn **Kết nối trợ lý**. Có thể tắt tự phân bổ tài chính riêng. Nhập câu ở **Tổng quan** hoặc bấm biểu tượng trợ lý trong từng mục.
+
+- “Mai 8h–9h học SQL. Tạo tệp Học tập/CSDL/Tuần 1/ôn tập.md gồm 5 bài tập JOIN. Tạo ghi chú Ôn SQL và gắn tệp vừa tạo.”
+- “Ghi thêm hai ví dụ vào Học tập/CSDL/Tuần 1/ôn tập.md. Tạo bảng Học tập/CSDL/điểm.xlsx có cột Môn và Điểm.”
+- “Dời lịch Học SQL sang 14h ngày mai. Cập nhật mục tiêu Học cơ sở dữ liệu lên 60%.”
+- “Tạo sơ đồ Quy trình từ Tiếp nhận → Kiểm tra → Hoàn tất.” Để tìm kiếm, gửi một câu riêng như “Tìm tệp ôn tập.md”.
+
+Xem đường dẫn, giờ và nội dung trước khi chọn **Lưu tất cả**. Nếu có lỗi, cả nhóm chưa được ghi. Có thể **Hoàn tác** ở Tổng quan trong cùng phiên khi kho chưa thay đổi. Khi ghi thêm hoặc ghi đè, Planora giữ một bản trước trong cùng thư mục. Muốn thay toàn bộ nội dung, hãy ghi rõ “ghi đè”. Nếu trùng tên, chỉ định đường dẫn đầy đủ.
+
+Mỗi yêu cầu tối đa 5.000 ký tự và 25 thao tác AI. Các tệp nằm trong kho Planora. Dùng dấu / giữa các cấp, ví dụ Học tập/Mạng/Tuần 1. Thư mục cha được tạo khi cần. Đường dẫn tương đối bắt đầu từ thư mục đang mở trong Tài liệu hoặc từ Cá nhân ở các mục khác. Hỗ trợ ghi văn bản UTF-8, Markdown, mã nguồn, JSON, CSV, TSV, Word (.docx) và Excel (.xlsx, ghi nối trên tệp một trang tính). Tệp gốc cần sửa tối đa 8 MiB. Trợ lý không xóa dữ liệu hoặc chạy mã.
+
+Nhà cung cấp AI nhận câu yêu cầu của bạn. Ứng dụng tra cứu tên và đường dẫn ngay trên máy, không tự tải nội dung kho lên để lập kế hoạch. Tự phân bổ tài chính có luồng dữ liệu riêng như mô tả ở trên. Khi chưa kết nối AI, có thể dùng lệnh đơn giản như “Tạo tệp Học tập/SQL/bài.md: Ôn SELECT” để lưu đúng nội dung đã nhập.
+
+## Dev, Beta và Stable
+
+[Chạy kiểm thử và tải bộ cài thử](https://github.com/ntan07-cmd/planora-releases/actions/workflows/planora.yml) · [Hướng dẫn kiểm thử, phát hành, khôi phục](docs/BUILD.md)
+
+Ba ứng dụng **Planora Dev**, **Planora Beta** và **Planora** có thư mục dữ liệu, trang chủ và cấu hình riêng. Dùng Beta để thử bên cạnh bản đang chạy. Bản dựng Stable luôn dùng kho thật của tài khoản hệ điều hành hiện tại.
+
+Đẩy mã chỉ kích hoạt kiểm thử và đóng gói. Tải gói `Planora-<kênh>-<số lần chạy>` sau khi quét thành công. Tệp `unverified-*` chỉ dùng để chuyển giữa các bước. Bản cập nhật chính thức cần chủ kho tạo nháp rồi xác nhận phát hành trong GitHub Releases.
+
+## Mã nguồn và phát hành
+
+Bản 6.1.0 dùng Electron, Node.js, SQLite, NSIS và Zig. Tải mã nguồn từ nhánh main để phát triển. Gói mã nguồn tự động của tag v6.1.0 chỉ chứa tài liệu đi kèm lần tải đầu. Đọc [hướng dẫn đóng gói và phát hành](docs/BUILD.md) trước khi tạo bản mới. Chỉ sử dụng thông tin mẫu trong kho này.

@@ -1,0 +1,25 @@
+.planora-home{margin:0;overflow:hidden;background:#f5f8f5;color:#142e29}
+.pl-shell{height:100vh;display:grid;grid-template-rows:72px 1fr;background:radial-gradient(ellipse at 50% 33%,#dcf4e7,transparent 58%),#f8faf9;color:#132e27}
+.pl-shell header,.pl-shell header>div{display:flex;align-items:center;gap:12px}
+.pl-shell header{justify-content:space-between;padding:0 3.4vw;border-bottom:1px solid #82968a27;background:#fff9;font-weight:700;font-size:21px;letter-spacing:-.9px}
+.pl-shell header .logo{width:32px}
+.pl-welcome{isolation:isolate;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:6vh}
+.pl-field{z-index:-1;position:absolute;inset:0;opacity:.23;background:radial-gradient(#589f89 1px,transparent 1px) 0 0/21px 21px;mask-image:linear-gradient(black,transparent 80%)}
+.pl-art{width:200px;height:154px;display:grid;place-items:center;position:relative;margin-bottom:16px}
+.pl-art i,.pl-art span{position:absolute;border-radius:50%}
+.pl-art i{width:210px;height:84px;border:1px solid #55a58a7a;transform:rotate(-24deg)}
+.pl-art i:nth-child(2){transform:rotate(24deg)}
+.pl-art i:nth-child(3){transform:rotate(90deg);width:159px}
+.pl-art span{width:94px;height:94px;display:grid;place-items:center;color:#134d40;background:linear-gradient(145deg,#fff,#c9efd9);box-shadow:0 14px 28px #054c332c,inset 0 1px 1px white}
+.pl-art .logo{width:54px;height:54px;--green:#2db181}
+.pl-welcome small{font-size:10px;font-weight:700;letter-spacing:2.4px;color:#29795e}
+.pl-welcome h1{font-size:clamp(34px,4.5vw,64px);letter-spacing:-.065em;margin:15px 0 0;font-weight:700}
+.pl-welcome p{font-size:16px;margin:14px 0 26px;opacity:.75}
+.pl-welcome button{display:flex;align-items:center;gap:10px;padding:15px 25px;border-radius:50px;color:white;background:#123e34;font-weight:600;transition:.25s}
+.pl-welcome button:hover{background:#18604e;transform:translateY(-2px)}
+.pl-tip{font-size:12px;opacity:.62;margin-top:14px}
+[data-theme=dark] .pl-shell{background:radial-gradient(ellipse at 50% 33%,#163f32,transparent 60%),#0d1716;color:#e5f5ee}
+[data-theme=dark] .pl-shell header{background:#11251e}
+[data-theme=dark] .pl-welcome small{color:#87dcb8}
+[data-theme=dark] .pl-welcome button{color:#123e34;background:#a2f1d5}
+@media(prefers-reduced-motion:no-preference){.pl-art{animation:pl-float 5s ease-in-out infinite alternate}@keyframes pl-float{to{transform:translateY(-8px)}}}

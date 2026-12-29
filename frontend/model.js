@@ -1,0 +1,148 @@
+const tz='Asia/Ho_Chi_Minh',ymd=new Intl.DateTimeFormat('sv-SE',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'})
+const today=()=>ymd.format(new Date()), dateObj=d=>new Date(d+'T12:00:00Z'), iso=d=>d.toISOString().slice(0,10)
+const plus=(d,n)=>{let x=dateObj(d);x.setUTCDate(x.getUTCDate()+n);return iso(x)}
+const month=d=>d.slice(0,7), day=d=>+d.slice(-2), first=d=>month(d)+'-01'
+const shift=(d,n)=>{let x=dateObj(first(d));x.setUTCMonth(x.getUTCMonth()+n);return iso(x)}
+const end=d=>plus(shift(d,1),-1), dow=d=>(dateObj(d).getUTCDay()+6)%7
+const vnDate=d=>d.split('-').reverse().join('/'),compactDate=d=>vnDate(d).slice(0,5),monthTitle=d=>'Tháng '+Number(d.slice(5,7))+' / '+d.slice(0,4)
+const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
+const sum=(a,f=o=>o.amount)=>a.reduce((n,x)=>n+f(x),0)
+const money=v=>Math.round(v).toLocaleString('vi-VN')+' ₫'
+const roots=[['company','Công ty','Building2'],['personal','Cá nhân','UserRound'],['code','Code','FileCode'],['study','Học tập','GraduationCap']]
+function emptyData(){return {notes:[],events:[],goals:[],transactions:[],bills:[],debts:[],docs:[],budget:{day:0,ratio:50},start:today(),folders:roots.map(([id,name])=>({id,name,parent:''}))}}
+function sample(){
+ const t=today(),data=emptyData()
+ data.events=[[-8,'Nộp bài thực hành','study','09:00'],[-6,'Lên ý tưởng portfolio','work','14:00'],[-2,'Đọc tài liệu React','task','10:00'],[-1,'Hoàn thiện bản thiết kế','work','15:00'],[0,'Họp nhóm dự án','work','08:30'],[0,'Ôn tập Cơ sở dữ liệu','study','14:00'],[0,'Cập nhật portfolio','task','19:30'],[1,'Thi Mạng máy tính','exam','07:30'],[2,'Kiểm thử giao diện','work','15:00'],[4,'Tổng kết tuần','task','17:00'],[6,'Thi Lập trình web','exam','09:00'],[9,'Gửi báo cáo dự án','work','10:30']].map(([offset,name,type,time],i)=>({id:uid(),date:plus(t,offset),name,type,time,done:i<5,priority:type==='exam'?'high':'normal',note:type==='exam'?'Mang thẻ sinh viên và bút.':''}))
+ data.goals=[['Hoàn thiện portfolio','Công việc',72],['Đạt chứng chỉ tiếng Anh','Học tập',45],['Đọc 12 cuốn sách','Cá nhân',75],['Học CSS Grid','Học tập',100]].map(([name,group,percent])=>({name,group,percent,date:t.slice(0,4)+'-12-31',id:uid(),note:''}))
+ data.budget={day:150000,ratio:50}
+ data.debts=[['Thẻ tín dụng',8300000,1100000,26,26],['Vay học phí',14500000,1400000,28,8],['Mua máy tính',5800000,900000,23,0]].map(([name,amount,min,due,rate])=>({name,amount,min,due,rate,id:uid(),date:first(t)}))
+ data.bills=[['Tiền nhà',3500000,5],['Internet',210000,25],['Điện nước',650000,27]].map(([name,amount,due])=>({name,amount,due,id:uid(),date:first(t),repeat:true}))
+ data.transactions=[['Thiết kế website','income',12400000,first(t)],['Phát triển giao diện','income',3200000,t],['Máy chủ dự án','dev',1200000,first(t)],['Ăn trưa','expense',65000,t],['Di chuyển','expense',35000,t],['Tiền nhà','bill',3500000,first(t),data.bills[0].id]].map(([name,type,amount,date,ref])=>({name,type,amount,date,ref,id:uid()}))
+ data.folders.push({name:'Cơ sở dữ liệu',id:uid(),parent:'study'},{name:'Lập trình web',id:uid(),parent:'study'},{name:'dự án',id:uid(),parent:'company'})
+ return data
+}
+const enc=new TextEncoder(),dec=new TextDecoder(),random=n=>crypto.getRandomValues(new Uint8Array(n))
+let dbPromise
+function connect(){
+ return dbPromise??=new Promise((ok,fail)=>{
+   let req=indexedDB.open('Planora-local-v1',1)
+   req.onupgradeneeded=()=>req.result.createObjectStore('data')
+   req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)
+ })
+}
+async function read(key){
+ const db=await connect()
+ return new Promise((ok,fail)=>{let req=db.transaction('data').objectStore('data').get(key);req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)})
+}
+async function putAll(expected,head,items={}){
+ const db=await connect()
+ return new Promise((ok,fail)=>{
+   const tx=db.transaction('data','readwrite'),store=tx.objectStore('data'),check=store.get('head')
+   let conflict=false
+   check.onsuccess=()=>{
+    if((check.result?.rev||0)!==expected){conflict=true;tx.abort();return}
+    store.put(head,'head')
+    for(const [k,v] of Object.entries(items))v===null?store.delete(k):store.put(v,k)
+   }
+   tx.oncomplete=ok;tx.onabort=()=>fail(Error(conflict?'Dữ liệu đã thay đổi ở cửa sổ khác. Hãy tải lại trang.':'Không lưu được. Hãy kiểm tra dung lượng còn trống.'))
+ })
+}
+async function derive(pwd,salt){
+ let secret=await crypto.subtle.importKey('raw',enc.encode(pwd),'PBKDF2',false,['deriveKey'])
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},secret,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+async function seal(key,bytes,label){
+ let iv=random(12),data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(label)},key,bytes)
+ return new Blob([iv,data])
+}
+async function unseal(key,blob,label){
+ let iv=await blob.slice(0,12).arrayBuffer()
+ return crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:enc.encode(label)},key,await blob.slice(12).arrayBuffer())
+}
+let data=null,session=null,busy=false,view='',selected,mode,filter,status,year,folder,query,finDate,finTab
+async function update(change,message='Đã lưu',items={},silentNote=false){
+ if(busy)throw Error('Đang lưu, vui lòng thử lại sau.')
+ busy=true
+ try{
+  const next=structuredClone(data),s=session
+  change(next)
+  if(!s.demo){
+   const payload=await seal(s.key,enc.encode(JSON.stringify(next)),'workspace')
+   await putAll(s.rev,{rev:s.rev+1,salt:s.salt,payload},items)
+   s.rev++
+  }else for(const [id,b] of Object.entries(items))b?s.files.set(id,b):s.files.delete(id)
+  if(session!==s)return
+  data=next
+  if(silentNote)return
+  if(JSON.stringify(financialInput(data))!==lastInput)invalidateAI()
+  closeModal();render();toast(message)
+  if(ai?.auto&&!aiResult&&!aiBusy&&lastInput!==JSON.stringify(financialInput(data)))queueAI()
+ }finally{busy=false}
+}
+async function updateOne(key,item,msg){
+ await update(d=>{let i=d[key].findIndex(x=>x.id===item.id);if(i<0)d[key].push(item);else d[key][i]=item},msg)
+}
+function download(b,name){
+ const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+async function exportData(){
+ const s=session,head=await read('head')
+ if(head.rev!==s.rev)throw Error('Tải lại trang trước khi sao lưu.')
+ const parts=[head.payload]
+ for(const doc of data.docs){const part=await read(doc.id);if(!part)throw Error('Không tìm thấy tệp đã lưu.');parts.push(part)}
+ const meta=enc.encode(JSON.stringify({format:1,salt:[...head.salt],sizes:parts.map(p=>p.size)}))
+ const len=new DataView(new ArrayBuffer(4));len.setUint32(0,meta.length)
+ download(new Blob([len,meta,...parts]),'Planora-'+today()+'.ntvault')
+}
+async function importData(file,pwd){
+ const len=new DataView(await file.slice(0,4).arrayBuffer()).getUint32(0)
+ if(len>10000000)throw Error('Tệp sao lưu không đúng định dạng.')
+ const meta=JSON.parse(await file.slice(4,len+4).text()),salt=new Uint8Array(meta.salt)
+ let start=len+4
+ if(meta.format!==1||salt.length!==16||meta.sizes.some(x=>!Number.isSafeInteger(x)||x<28)||sum(meta.sizes,x=>x)+start!==file.size)throw Error('Tệp sao lưu không hợp lệ.')
+ const chunks=meta.sizes.map(len=>{let b=file.slice(start,start+len);start+=len;return b})
+ const key=await derive(pwd,salt),payload=chunks.shift(),d=JSON.parse(dec.decode(await unseal(key,payload,'workspace')))
+ checkedWorkspace(d)
+ if(d.docs.length!==chunks.length)throw Error('Bản sao thiếu tệp.')
+ const files=Object.fromEntries((data?.docs||[]).map(x=>[x.id,null]))
+ for(let doc of d.docs){
+  if(!/^[a-f0-9]{24}$/.test(doc.id))throw Error('Mã tệp không hợp lệ.')
+  const b=chunks.shift();await unseal(key,b,doc.id);files[doc.id]=b
+ }
+ let rev=(session?.rev||0)+1
+ await putAll(rev-1,{rev,salt,payload},files)
+ enter(d,{key,salt,rev})
+}
+function checkedWorkspace(d){
+ const invalid=()=>{throw Error('Cấu trúc bản sao lưu không hợp lệ.')}
+ const isDate=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(dateObj(v).valueOf())&&iso(dateObj(v))===v
+ const num=v=>Number.isSafeInteger(v)&&v>=0&&v<=999999999999
+ if(!d||!num(d.budget?.ratio)||d.budget.ratio>100||!num(d.budget.day))invalid()
+ const ids=new Set()
+ if(d.notes===undefined)d.notes=[]
+ for(const field of ['notes','folders','docs','transactions','debts','bills','goals','events']){
+  if(!Array.isArray(d[field]))invalid()
+  for(const x of d[field]){
+   if(!x||typeof x.name!=='string'||typeof x.id!=='string'||ids.has(x.id)||!(/^[a-f0-9]{24}$/.test(x.id)||field==='folders'&&roots.some(r=>r[0]===x.id)))invalid()
+   ids.add(x.id)
+   if(field!=='folders'&&!isDate(x.date))invalid()
+   if(['transactions','bills','debts'].includes(field)&&!num(x.amount))invalid()
+   if(['bills','debts'].includes(field)&&(!num(x.due)||x.due<1||x.due>31||!x.amount))invalid()
+   if(field==='transactions'&&!Object.hasOwn(txnKinds,x.type))invalid()
+   if(field==='debts'&&(!num(x.min)||!Number.isFinite(x.rate)))invalid()
+   if(field==='goals'&&(!num(x.percent)||x.percent>100))invalid()
+   if(field==='events'&&((x.until!=null&&x.until!==''&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.until))||!Object.hasOwn(kinds,x.type)||!/^(?:(?:[01]\d|2[0-3]):[0-5]\d)?$/.test(x.time)||(x.until&&(!x.time||x.until<=x.time))))invalid()
+   if(field==='notes'){
+    const id=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v), files=a=>Array.isArray(a)&&a.every(id)
+    if((x.tag!=null&&typeof x.tag!=='string')||(x.summary!=null&&typeof x.summary!=='string')||typeof x.html!=='string'||!Array.isArray(x.graphs))invalid()
+    for(const g of x.graphs){
+     if(!g||!id(g.id)||!Array.isArray(g.nodes)||!Array.isArray(g.edges)||!files(g.files))invalid()
+     for(const n of g.nodes)if(!n||!id(n.id)||!['box','decision','circle','store','label'].includes(n.type)||typeof n.text!=='string'||![n.x,n.y,n.w,n.h].every(Number.isFinite)||n.w<=0||n.h<=0||typeof n.color!=='string'||!/^#[a-f0-9]{6}$/i.test(n.color)||!files(n.files))invalid()
+     for(const e of g.edges)if(!e||!id(e.id)||!id(e.from)||!id(e.to)||typeof e.text!=='string')invalid()
+    }
+   }
+   if(field==='docs'&&(!num(x.size)||typeof x.type!=='string'))invalid()
+  }
+ }
+ return d
+}
