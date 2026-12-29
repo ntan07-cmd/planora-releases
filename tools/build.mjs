@@ -73,7 +73,7 @@ const app=wrap(linked)
 fs.mkdirSync('public',{recursive:true})
 fs.writeFileSync('public/index.html',app)
 if(process.argv.includes('--hash'))console.log(createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex'))
-if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='7992f01954b7ee337a09c0c16a5097397a588c3763dd5c48539e6c0dd0697cc6')throw Error('Gói giao diện khác phiên bản đã duyệt')
+if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='840d7218b45399c9cce11abfd62616f32a36463fdb1ccfd281a877d49e222b06')throw Error('Gói giao diện khác phiên bản đã duyệt')
 if(process.argv.includes('--standalone'))fs.writeFileSync('Planora.html',raw)
 console.log('Đã tạo web • CSS SHA-256',createHash('sha256').update(css).digest('hex'))
 

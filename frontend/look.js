@@ -148,7 +148,7 @@ function showPack(p){
  p={...p,look:l}
  dialog(p.to?'Dành riêng cho '+clean(p.to):'Giao diện mới',`${lookPreview(l,p.to)}${p.letter?`<blockquote class="letter">${clean(p.letter)}${p.from?`<cite>${clean(p.from)}</cite>`:''}</blockquote>`:p.from?`<p>Người gửi: <b>${clean(p.from)}</b></p>`:''}${p.moments.length?`<p class="row">${I('Heart',15)} Kèm ${p.moments.map(m=>clean(m.name)).join(', ')}</p>`:''}
  ${session&&!session.demo&&globalThis.planora?.look?check('welcome','Dùng cả ở màn hình chào, trước khi đăng nhập',true):''}<small>Lịch, ghi chú và số liệu của bạn được giữ nguyên. Bạn có thể trở về giao diện gốc bất cứ lúc nào.</small>`,'Dùng giao diện này',async f=>{
-  if(!session){await saveWelcome(l,p);closeModal();homepage();toast('Đã nhận giao diện. '+(p.letter?'Lời nhắn sẽ hiện sau khi đăng nhập.':'Đăng nhập để dùng trọn bộ.'));return}
+  if(!session){await saveWelcome(l,p);giftReady(p);return}
   await update(d=>mergePack(d,p),'Đã dùng giao diện mới')
   lookDraft=null;giftDraft=null
   if(f.welcome)await saveWelcome(data.look)
@@ -169,11 +169,18 @@ async function takeGift(){
  const text=await globalThis.planora?.gift?.()
  if(text!=null)await openText(text,applyGift)
 }
+/* Before sign-in. A personal HTML home covers the page, so it needs a dialog rather than a short message. */
+function giftReady(p){
+ closeModal();homepage()
+ const next=known?'Đăng nhập':'Tạo tài khoản'
+ if(!activated)return toast(`Đã có giao diện mới. ${next} để dùng.`)
+ dialog(p.to?'Dành riêng cho '+clean(p.to):'Giao diện mới',`${lookPreview(p.look,p.to)}<p>${p.from?`<b>${clean(p.from)}</b> gửi bạn giao diện này. `:''}${next} là Planora đổi ngay.</p>`,next,async()=>{closeModal();auth()},button('close','Để sau'),'packBox')
+}
 async function applyGift(p){
  const l={...p.look,name:p.look.name||p.to},s=session
  p={...p,look:l}
  if(!s||s.demo)await saveWelcome(l,p)
- if(!s){closeModal();homepage();toast(known?'Đã có giao diện mới. Đăng nhập để dùng.':'Đã có giao diện mới. Tạo tài khoản để dùng.');return}
+ if(!s)return giftReady(p)
  await flushNote()
  const before=welcomeLook
  await update(d=>mergePack(d,p),'Đã dùng giao diện mới')
