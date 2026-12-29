@@ -1,6 +1,6 @@
 # Planora Desktop
 
-Lịch có ngày âm, công việc, mục tiêu, thói quen, tập trung, thẻ ôn, tài chính, ghi chú, sơ đồ và tài liệu trong một ứng dụng cá nhân cho macOS và Windows. Dữ liệu lưu trên máy. Trang giới thiệu có thể thay đổi riêng cho từng người dùng.
+Lịch có ngày âm, công việc, mục tiêu, thói quen, tập trung, thẻ ôn, tài chính, ghi chú, sơ đồ và tài liệu trong một ứng dụng cá nhân cho macOS và Windows. Dữ liệu được mã hóa và lưu trên máy, có thể đồng bộ qua Google Drive của chính bạn. Trang giới thiệu có thể thay đổi riêng cho từng người dùng.
 
 ## Tải Planora
 
@@ -12,27 +12,34 @@ Lịch có ngày âm, công việc, mục tiêu, thói quen, tập trung, thẻ 
 
 [Tải trang chủ đảo bốn mùa mẫu](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Island.html) · [Các phiên bản và mã SHA-256](https://github.com/ntan07-cmd/planora-releases/releases)
 
-Planora 6.7.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
+Planora 7.0.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
 
 ## Cài đặt
 
 1. Trên Mac, mở DMG, kéo Planora vào Applications, tháo ổ đĩa Planora rồi mở ứng dụng trong Applications. Trên Windows, chọn đúng kiến trúc trong Cài đặt → Hệ thống → Giới thiệu, mở EXE và làm theo hướng dẫn.
-2. Bấm **Tạo tài khoản**, hoặc **Xem thử với dữ liệu mẫu** để dạo một vòng trước. Nếu được tặng tệp `.planora`, bấm đúp vào tệp. Trang chủ HTML riêng là tùy chọn: kéo tệp vào cửa sổ, kiểm tra nguồn tệp rồi bấm **Xác nhận**.
+2. Bấm **Tạo tài khoản**, hoặc **Xem thử với dữ liệu mẫu** để dạo một vòng trước. Trang chủ HTML riêng là tùy chọn: kéo tệp vào cửa sổ, kiểm tra nguồn tệp rồi bấm **Xác nhận**.
 3. Lần đầu, chọn tên đăng nhập và mật khẩu từ 8 ký tự. Lần sau chỉ cần nhập mật khẩu. Dùng **Cài đặt → Thay trang chủ** để chọn tệp khác, sau đó đăng xuất để xem.
 4. Đóng cửa sổ chỉ ẩn ứng dụng. Chọn **Khóa ngay** trước khi giao máy cho người khác. Phím tắt là ⌘⇧L trên Mac, Ctrl+Shift+L trên Windows. Đăng xuất và thoát hẳn sẽ kết thúc phiên.
 
-## Có gì mới trong 6.7.0
+## Có gì mới trong 7.0.0
 
-- **Bấm đúp để nhận giao diện**: người nhận bấm đúp tệp `.planora`, Planora tự mở và đổi giao diện ngay, rồi hiện lời nhắn. Nút **Hoàn tác** đưa giao diện cũ trở lại. Nếu tệp có mã, Planora chỉ hỏi mã.
-- Khi tạo tệp, Planora soạn sẵn lời nhắn hướng dẫn để sao chép và gửi kèm.
-- Bộ cài Windows và ứng dụng Mac nhận tệp `.planora` làm loại tệp của Planora.
+**Đồng bộ qua tài khoản Google của bạn**
+- Đăng nhập cùng một tài khoản Google trên Mac và Windows. Lịch, ghi chú, tiền bạc và tệp tự khớp nhau. Mất mạng vẫn dùng bình thường, có mạng thì đồng bộ tiếp.
+- Dữ liệu được mã hóa trước khi rời máy. Máy khác cần thêm mật khẩu Planora để mở. Xem [Quyền riêng tư](PRIVACY.md).
+- Một mục bị sửa ở hai máy thì Planora giữ cả hai bản để bạn chọn.
+
+**Mã khôi phục**
+- Tạo trong **Cài đặt → Mã khôi phục** và cất ở nơi khác. Quên mật khẩu thì dùng mã để đặt mật khẩu mới mà không mất dữ liệu.
+- Khôi phục từ tệp sao lưu sẽ tắt đồng bộ và bỏ mã cũ trên máy đó. Hãy bật và tạo lại sau khi khôi phục. Tệp sao lưu vẫn cần mật khẩu lúc tạo.
+
+**Sao kê ngân hàng**
+- Planora nhớ các cột và ví của từng ngân hàng, và danh mục bạn đã chọn cho từng nơi bán.
+- Khoản chi lặp lại từ ba tháng liền với số tiền gần nhau sẽ được gợi ý thêm vào chi phí hằng tháng.
 
 ## Có gì mới trong 6.6.0
 
 **Giao diện của riêng bạn**
 - Mở **Tài khoản → Giao diện** để chọn màu chủ đạo, góc khung, cỡ chữ, ảnh bìa, ảnh đại diện, lời chào. Sắp xếp hoặc ẩn các mục trên thanh và các thẻ ở Tổng quan. Mục đã ẩn vẫn giữ dữ liệu.
-- **Người đặc biệt**: soạn giao diện, lời nhắn và ngày kỷ niệm cho tối đa 12 người, rồi tạo tệp `.planora` để gửi. Có thể đặt mã mở.
-- Người nhận kéo tệp vào cửa sổ Planora, kể cả trước khi tạo tài khoản. Lịch, ghi chú và số liệu của họ giữ nguyên.
 
 **Ngày đặc biệt**
 - Sinh nhật, ngày giỗ theo âm lịch, đếm số ngày đã qua, đếm ngược một lần. Hiện ở Tổng quan và trên lịch, nhắc trước một ngày và trong ngày.
@@ -88,17 +95,6 @@ Planora 6.7.0 chưa có chứng thư nhà phát hành Windows và chưa qua Appl
 
 **Sửa lỗi quan trọng**
 - Ở bản 6.3.0, **Khóa ngay** đóng phiên nhưng nội dung vẫn còn trên màn hình. Từ 6.4.0, màn hình được xóa và trở về trang đăng nhập.
-
-## Gói giao diện tặng riêng
-
-Tệp `.planora` chỉ chứa màu, chữ, ảnh, thứ tự mục và ngày đặc biệt. Ứng dụng kiểm tra từng trường và từ chối tệp có nội dung khác, nên gói không chạy được mã và không đọc được dữ liệu của người nhận. Bất kỳ ai dùng Planora đều có thể soạn gói.
-
-Cách gửi: soạn trong **Giao diện → Người đặc biệt**, bấm **Tạo tệp**, rồi gửi tệp qua Zalo, email hoặc liên kết Google Drive. Người nhận cài Planora từ bản 6.7.0, tải tệp về rồi bấm đúp. Kéo tệp vào cửa sổ Planora vẫn dùng được và cho xem trước.
-
-- Khi có mã mở, nội dung được mã hóa bằng AES-256-GCM. Hãy gửi mã ở một nơi khác với tệp và chọn mã khó đoán. Planora không lưu mã.
-- Khi không có mã, ai có tệp cũng đọc được lời nhắn và ảnh.
-- Gói không tự cập nhật từ xa. Khi muốn đổi, sửa trong **Người đặc biệt** và gửi tệp mới. Ngày đặc biệt trùng sẽ được thay thế.
-- Khi dùng giao diện ở màn hình chào, tên, lời chào và ảnh hiện trước bước đăng nhập và nằm ngoài kho mã hóa. Nếu nhận quà trước khi đăng nhập, cả lời nhắn và ngày kèm theo cũng tạm nằm ngoài kho đến lần đăng nhập đầu tiên.
 
 ## Trang chủ riêng
 

@@ -31,6 +31,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 env:
   PLANORA_BUILD: ${{ github.run_number }}
+  # Added in the repository settings. Without them the app builds with Google sync switched off.
+  PLANORA_GOOGLE_ID: ${{ vars.PLANORA_GOOGLE_ID }}
+  PLANORA_GOOGLE_SECRET: ${{ secrets.PLANORA_GOOGLE_SECRET }}
   PLANORA_CHANNEL: ${{ (inputs.mode == 'stable' || inputs.mode == 'draft-stable' || (github.event_name == 'push' && github.ref == 'refs/heads/stable')) && 'stable' || (inputs.mode == 'beta' || inputs.mode == 'publish-beta' || (github.event_name == 'push' && github.ref == 'refs/heads/beta')) && 'beta' || 'dev' }}
 
 jobs:

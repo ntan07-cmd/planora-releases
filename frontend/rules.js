@@ -288,6 +288,33 @@ function readDay(raw){
  const date=out.map((v,i)=>i?v.padStart(2,'0'):v).join('-')
  return isDay(date)?date:null
 }
+/* The shop or person behind a bank line, without codes, dates and transfer phrases. */
+const bankNoise=new Set('chuyen tien thanh toan giao dich mua hang tai qua the cho den tu cua ngay luc so ma ref trace pos qr ibft napas mbvcb ck gd tt ct nap rut phi dich vu cong ty tnhh tmcp cp online payment transfer the visa vnd nhan'.split(' '))
+function merchant(name){
+ const words=plainText(name).split(/[^a-z0-9]+/).filter(w=>w.length>1&&!/\d/.test(w)),kept=words.filter(w=>!bankNoise.has(w))
+ return (kept.length?kept:words).slice(0,4).join(' ')
+}
+// How the user filed the same shop before. The latest choice wins.
+function learnedCats(d){
+ const out=new Map(),known=new Set(categories(d).map(c=>c.id))
+ for(const x of [...d.transactions].sort((a,b)=>a.date.localeCompare(b.date))){const k=merchant(x.name);if(x.cat&&k&&known.has(x.cat)&&x.type==='expense')out.set(k,x.cat)}
+ return out
+}
+/* Expenses that came back three months in a row, about the same amount, and are not a bill yet. */
+function monthlyHabits(d,t=today()){
+ const skip=new Set([...(d.prefs.notBills||[]),...d.bills.map(b=>merchant(b.name))]),by=new Map()
+ for(const x of d.transactions)if(x.type==='expense'&&x.date>=shift(first(t),-6)){const k=merchant(x.name);if(k&&!skip.has(k)){if(!by.has(k))by.set(k,[]);by.get(k).push(x)}}
+ const out=[],mid=a=>[...a].sort((x,y)=>x-y)[Math.floor(a.length/2)]
+ for(const [key,rows] of by){
+  const months=[...new Set(rows.map(x=>month(x.date)))].sort().reverse()
+  if(rows.length!==months.length||months.length<3||months[0]<month(shift(first(t),-1)))continue
+  let run=1;while(run<months.length&&months[run]===month(shift(months[run-1]+'-01',-1)))run++
+  const recent=rows.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,run),amount=mid(recent.map(x=>x.amount))
+  if(run<3||recent.some(x=>Math.abs(x.amount-amount)>amount*.2))continue
+  out.push({key,name:recent[0].name,amount,due:mid(recent.map(x=>+x.date.slice(8))),count:run,last:recent[0]})
+ }
+ return out.sort((a,b)=>b.amount-a.amount).slice(0,5)
+}
 function statementColumns(rows){
  let best=-1,map={},score=0
  for(let i=0;i<Math.min(rows.length,40);i++){
@@ -554,6 +581,8 @@ function splitBill({name,amount,date,people,payer='',cat,wallet}){
 /* Checks for fields introduced after the first vault format */
 /* Personal look, gift packs and special days. Shared with the server and the desktop process. */
 const sectionIds=['cal','list','goals','growth','finance','notes','docs'],homeCards={assistant:'Trợ lý AI',day:'Lịch trình',money:'Tài chính',goals:'Mục tiêu',notes:'Ghi chú gần đây',moments:'Ngày đặc biệt',growth:'Rèn luyện hôm nay',next:'Sắp tới'}
+const homeLayouts={album:'Album ảnh',count:'Đếm ngày',study:'Góc học tập',calm:'Tối giản',letter:'Ảnh và thư tay',magazine:'Tạp chí'}
+const motions={petals:'Cánh hoa',hearts:'Trái tim',stars:'Sao đêm',snow:'Tuyết rơi',leaves:'Lá thu',bubbles:'Bong bóng'}
 const isPlain=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const shortText=(v,n)=>typeof v==='string'&&v.length<=n
 const isPicture=(v,max)=>typeof v==='string'&&v.length<=max&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)
@@ -564,7 +593,12 @@ function lookOk(l){
   cover:v=>isPicture(v,640000),avatar:v=>isPicture(v,90000),
   name:v=>shortText(v,48),hello:v=>shortText(v,24),line:v=>shortText(v,160),from:v=>shortText(v,48),letter:v=>shortText(v,3000),
   nav:v=>Array.isArray(v)&&v.length>0&&new Set(v).size===v.length&&v.every(k=>sectionIds.includes(k)),
-  cards:v=>Array.isArray(v)&&new Set(v).size===v.length&&v.every(k=>Object.hasOwn(homeCards,k))
+  cards:v=>Array.isArray(v)&&new Set(v).size===v.length&&v.every(k=>Object.hasOwn(homeCards,k)),
+  layout:v=>Object.hasOwn(homeLayouts,v),font:v=>['serif','hand','round'].includes(v),motion:v=>Object.hasOwn(motions,v),
+  photos:v=>Array.isArray(v)&&v.length>0&&v.length<=6&&v.every(p=>isPicture(p,260000)),
+  greets:v=>isPlain(v)&&Object.keys(v).length>0&&Object.entries(v).every(([k,t])=>['am','pm','eve'].includes(k)&&shortText(t,24)&&t.trim()),
+  lines:v=>Array.isArray(v)&&v.length>0&&v.length<=31&&v.every(t=>shortText(t,160)&&t.trim()),
+  wishes:v=>Array.isArray(v)&&v.length>0&&v.length<=12&&v.every(w=>isPlain(w)&&Object.keys(w).length===2&&typeof w.day==='string'&&/^\d\d-\d\d$/.test(w.day)&&isDay('2024-'+w.day)&&shortText(w.text,200)&&w.text.trim())
  }
  return Object.keys(l).every(k=>Object.hasOwn(rules,k)&&rules[k](l[k]))&&(l.scene!=='cover'||!!l.cover)
 }
@@ -612,6 +646,27 @@ function readPack(p){
  if(new Set(p.moments.map(m=>m.id)).size!==p.moments.length)bad()
  return p
 }
+/* Only the Planora administrator can make a gift. The private key stays with them; this public half checks the signature. */
+const adminKey='FVI65k1EK_h1fBR_9w978PA8Cx9dT_RVtqmhJASYpRs.Ll7XoUjHLm7RL_OcQH4yvn4nSha-b_QitFE-wCggLHU'
+const signRule={name:'ECDSA',hash:'SHA-256'},signCurve={name:'ECDSA',namedCurve:'P-256'}
+const ecKey=(text,use)=>{const [d,x,y]=use==='sign'?text.split('.'):['',...text.split('.')];return crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x,y,...(d?{d}:{}),ext:true},signCurve,false,[use])}
+const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('')
+const adminOk=v=>typeof v==='string'&&/^[\w-]{43}\.[\w-]{43}\.[\w-]{43}$/.test(v)
+const signPack=async(pack,key)=>{const text=JSON.stringify(pack);return {planora:'look',v:2,pack:text,sign:hex(await crypto.subtle.sign(signRule,await ecKey(key,'sign'),enc.encode(text)))}}
+async function openSigned(box,pub=adminKey){
+ if(!isPlain(box)||box.planora!=='look')throw Error('Tệp này không phải giao diện Planora.')
+ if(box.v===1)throw Error('Tệp này được tạo bằng bản Planora cũ. Hãy nhờ người gửi tạo lại.')
+ const good=box.v===2&&typeof box.pack==='string'&&typeof box.sign==='string'&&/^[a-f0-9]{128}$/.test(box.sign)&&await crypto.subtle.verify(signRule,await ecKey(pub,'verify'),Uint8Array.from(box.sign.match(/../g),h=>parseInt(h,16)),enc.encode(box.pack))
+ if(!good)throw Error('Tệp này không do quản trị Planora tạo hoặc đã bị sửa.')
+ return readPack(JSON.parse(box.pack))
+}
+// The administrator's key file must match the public key built into the app.
+async function openAdmin(box,pub=adminKey){
+ const key=box?.key
+ if(!adminOk(key)||key.split('.').slice(1).join('.')!==pub)throw Error('Tệp khóa quản trị không đúng.')
+ try{await openSigned(await signPack({planora:'look',v:1,to:'',from:'',letter:'',look:{},moments:[]},key),pub)}catch{throw Error('Tệp khóa quản trị không đúng.')}
+ return key
+}
 // The receiver keeps their own menu, home cards and text size unless the pack sets them.
 function mergePack(d,p){
  const keep={}
@@ -654,8 +709,9 @@ function checkExtras(field,x,ok){
  }
  ok(rules[field]?!!rules[field]():true)
 }
+const bankOk=b=>isPlain(b)&&shortText(b.head,600)&&/^(main|[a-f0-9]{24})$/.test(b.wallet)&&Array.isArray(b.cols)&&b.cols.length===5&&b.cols.every(n=>Number.isInteger(n)&&n>=-1&&n<200)
 function checkPrefs(p,ok){
- ok(p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).every(k=>['remind','lead','morning','lunar','holidays','focus','rest','daily','routine','dues','classes','moments','started'].includes(k)))
+ ok(p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).every(k=>['remind','lead','morning','lunar','holidays','focus','rest','daily','routine','dues','classes','moments','started','admin','notBills','banks'].includes(k))&&(p.notBills==null||Array.isArray(p.notBills)&&p.notBills.length<=300&&p.notBills.every(v=>typeof v==='string'&&v.length<=130))&&(p.banks==null||Array.isArray(p.banks)&&p.banks.length<=20&&p.banks.every(bankOk))&&(p.admin==null||adminOk(p.admin)))
  for(const k of ['remind','lunar','holidays','dues','classes','moments','started'])ok(p[k]==null||typeof p[k]==='boolean')
  for(const [k,max] of [['lead',1440],['focus',240],['rest',120],['daily',1440]])ok(p[k]==null||Number.isInteger(p[k])&&p[k]>=0&&p[k]<=max)
  ok(p.morning==null||isClock(p.morning))

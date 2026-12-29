@@ -1,4 +1,5 @@
 import {channelInfo} from '../desktop/channels.mjs'
+import {validClient} from '../server/google.mjs'
 import fs from 'node:fs'
 import {join} from 'node:path'
 import {Script} from 'node:vm'
@@ -41,6 +42,7 @@ swap("frame({password,rev:session?.rev||0},[file])","frame({password,username:pr
 replaceArea('async function auth(){','const navItems=',read('desktop/client.js')+'\nfunction auth(){return desktopLogin()}')
 swap(" case 'login':return auth()",` case 'login':return auth()
  case 'recover':return desktopLogin(true)
+ case 'recoverCode':return recoverForm()
  case 'homepage-file':return choosePage()
  case 'lock-planora':return lockDesktop()
  case 'update-planora':closeModal();return desk.check()`)
@@ -72,6 +74,9 @@ swap('\nhomepage()\n','\nbootPlanora().catch(error)\n')
 if(info.channel!=='stable')s=s.replace('Planora · v',info.productName+' · v')
 new Script(s.split('<script>')[1].split('</script>')[0])
 put('public/index.html',s)
-put('package.json',JSON.stringify({...info,type:'module',main:'desktop/main.mjs',edition:platform}))
+// The Google client is added while building. For a desktop app Google does not treat these values as secret.
+const google=process.env.PLANORA_GOOGLE_ID?{google:{id:process.env.PLANORA_GOOGLE_ID.trim(),secret:(process.env.PLANORA_GOOGLE_SECRET||'').trim()}}:{}
+if(google.google&&!validClient(google.google))throw Error('PLANORA_GOOGLE_ID hoặc PLANORA_GOOGLE_SECRET không đúng dạng.')
+put('package.json',JSON.stringify({...info,...google,type:'module',main:'desktop/main.mjs',edition:platform}))
 if(fs.existsSync('assets/icon.png'))fs.copyFileSync('assets/icon.png',join(dest,'icon.png'))
 console.log(dest)

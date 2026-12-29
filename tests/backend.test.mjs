@@ -223,9 +223,11 @@ test('Adapter in the served bundle, delta order, multiple files, logout, SQLite 
  let session,data,downloaded,busy=false
  function enter(d,s){data=d;session=s}
  function download(b){downloaded=b}
+ let queued=0
+ const syncSoon=()=>{queued++}
  function today(){return "2026-01-01"}
  ${src}
- return {api:backend,session:()=>session,get:()=>data,backup:()=>downloaded}`)
+ return {api:backend,session:()=>session,get:()=>data,backup:()=>downloaded,queued:()=>queued}`)
  const browser=harness((url,init)=>fetch(f.url+url,{...init,headers:{...init.headers,origin:f.url}}),()=>{},()=>{})
  const api=browser.api
  assert.equal(await api.status(),false)
@@ -237,7 +239,7 @@ test('Adapter in the served bundle, delta order, multiple files, logout, SQLite 
  const docs=[new Blob(['Sổ tay']),new Blob([])]
  next.docs=docs.map((blob,i)=>record(i+'.txt',{size:blob.size,parent:'personal',type:'text/plain'}))
  await api.commit(s,current,next,Object.fromEntries(next.docs.map((x,i)=>[x.id,docs[i]])))
- assert.equal(s.rev,2)
+ assert.equal(s.rev,2);assert.equal(browser.queued(),1,'a save asks for a sync')
  assert.equal(await (await api.file(next.docs[0])).text(),'Sổ tay')
  const later=structuredClone(next)
  later.transactions.reverse()
@@ -264,7 +266,7 @@ test('V4 visual contract • identical CSS, original SVG slot and no other stand
  const hash=s=>createHash('sha256').update(s).digest('hex')
  const server=read('public/index.html')
  const css=s=>s.split('<style>')[1].split('</style>')[0]
- assert.equal(hash(css(server)),'c4b9d398ed2ae7ca43eb0e19c83f6d8bd19470969bbcd37347c871d4538ec09c')
+ assert.equal(hash(css(server)),'6e4eb58c2b26fe181f67c5dd24d866e0f6c7549fb590b92af053161425303bf3')
  const before=read('frontend/public.js').match(/^const logo=.*$/m)[0]
  assert(server.includes(before))
 })
@@ -283,7 +285,7 @@ test('Served form handlers create the vault, save records and files, undo, then 
  const form=new Function('fetch','addEventListener','setInterval',`"use strict";
  let onsend,goalSlice='all',vaultType='all'
  const field={value:'',checked:false,closest:()=>field,elements:new Proxy({},{get:()=>field})},$=()=>field,document={addEventListener}
- const noop=()=>'',I=noop,button=noop,clean=String,toast=noop,closeModal=noop,render=noop
+ const noop=()=>'',I=noop,button=noop,clean=String,toast=noop,closeModal=noop,render=noop,syncSoon=noop
  function dialog(title,contents,label,callback){onsend=callback}
  function enter(d,s){
   data=d;session=s;view='homebase';filter='all';year=+today().slice(0,4)

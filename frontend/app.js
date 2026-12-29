@@ -3,12 +3,13 @@ async function act(action,b,e){
  let [op,id,ref]=action.split(':')
  if(op==='menuPop')return togglePop(id,b)
  if(session)hidePop()
- if(liveNote&&['assistantEntry','nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance','habit','cards','growTab','focusOn','statement','noteTemplate','cardsAdd','reviewNote','course','courseMarks','journal','study','look','lookTab','gift','packOpen','moments','moment','guide'].includes(op)){
+ if(liveNote&&['assistantEntry','nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance','habit','cards','growTab','focusOn','statement','noteTemplate','cardsAdd','reviewNote','course','courseMarks','journal','study','look','lookTab','gift','packOpen','moments','moment','guide','sync','recovery','clashes'].includes(op)){
   await flushNote()
   if(['leave','nav','look','lookTab','gift','addfile','cards','growTab','focusOn','statement'].includes(op))stopNote()
  }
  if(session&&growOps.has(op))return growAct(op,id,ref)
  if(session&&studyOps.has(op))return studyAct(op,id,ref)
+ if(syncOps.has(op)&&(session||['syncGoogle','syncCancel'].includes(op)))return syncAct(op,id)
  if(lookOps.has(op)&&(session||op==='packOpen'))return lookAct(op,id,ref)
  if(session&&calendarOps.has(op))return calendarAct(op,id,ref,action)
  switch(op){
@@ -23,6 +24,8 @@ async function act(action,b,e){
  case 'reportCSV':return exportReport()
  case 'noteTemplate':return templateDialog()
  case 'template':closeModal();return useTemplate(id)
+ case 'againAdd':return againAdd(id)
+ case 'againSkip':return againSkip(id)
  case 'dropEvent':return dropEvent(id,ref)
  case 'stepTick':return update(d=>{const s=d.events.find(e=>e.id===id).steps[+ref];s.done=!s.done},'Đã cập nhật việc con')
  case 'goalStep':return update(d=>{const s=d.goals.find(e=>e.id===id).steps[+ref];s.done=!s.done},'Đã cập nhật bước')

@@ -4,9 +4,12 @@ import {createHash} from 'node:crypto'
 import {Script} from 'node:vm'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const read=p=>fs.readFileSync(p,'utf8'),file=k=>read('frontend/'+k+'.js')
-const names='scene model rules public icons common schedule finance money docs season atelier journey chrome overview growth courses look calendars insights dashboard actions notes diagram files calc office media samples app'.split(' ')
+const names='scene model rules public icons common schedule finance money docs season atelier journey chrome overview growth courses home look calendars insights sync dashboard actions notes diagram files calc office media samples app'.split(' ')
 const fonts=['Inter_400Regular','Inter_700Bold','SpaceGrotesk_700Bold'].map(f=>'@font-face{font-family:'+f.split('_')[0]+';font-weight:'+f.split('_')[1].slice(0,3)+';src:url(data:font/woff;base64,'+fs.readFileSync('frontend/'+f+'.woff').toString('base64')+') format("woff");font-display:swap}').join('\n')
-const css=fonts+'\n'+'base workspace small refresh editor tour shell planner studio frame deck sections growth align look'.split(' ').map(f=>read('frontend/'+f+'.css')).join('\n')
+// Headings on personal home pages. Only the Latin and Vietnamese parts of each font are included.
+const ranges={latin:'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122',vietnamese:'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB'}
+const homeFonts=['Lora_600','Dancing_700','Nunito_800'].flatMap(f=>Object.entries(ranges).map(([k,r])=>'@font-face{font-family:'+f.split('_')[0]+';font-weight:'+f.split('_')[1]+';src:url(data:font/woff2;base64,'+fs.readFileSync('frontend/'+f+'_'+k+'.woff2').toString('base64')+') format("woff2");font-display:swap;unicode-range:'+r+'}')).join('\n')
+const css=fonts+'\n'+homeFonts+'\n'+'base workspace small refresh editor tour shell planner studio frame deck sections growth align look home'.split(' ').map(f=>read('frontend/'+f+'.css')).join('\n')
 const code=names.map(file).join('\n')
 function between(text,a,b){
  const pos=text.indexOf(a),end=b?text.indexOf(b,pos+1):text.length
@@ -24,7 +27,7 @@ const domain=[
  cut('finance','async function requestAI(','async function runAI('),
  cut('dashboard','function quickLocal(','async function quickAdd('),
  'return {quickContext,quickLocal,validQuick,parseQuickAI,requestAI,quickPolicy,arrangeQuick}}',
- 'export {lookOk,safeTone,momentDates,momentFacts,momentEvents,readPack,mergePack,gradeSummary,courseMark,markNeeded,classEvents,dueEvents,moodLinks,moodStreak,yearReport,splitBill,budgetRouter,routerFormat,assistant,stats,plan,financialInput,checkedWorkspace,monthsBetween,today,emptyData,providers,roots,first,month,lunarOf,nextLunar,holidayOf,fallsOn,occurrencesIn,workItems,repeatText,reminders,habitStats,gradeCard,cardLines,guessCat,categories,catOf,spendByCat,wallets,people,goalPercent,statementColumns,statementItems,toICS,fromICS,weekReview,sample}'
+ 'export {signPack,openSigned,openAdmin,adminKey,lookOk,safeTone,momentDates,momentFacts,momentEvents,readPack,mergePack,learnedCats,merchant,monthlyHabits,gradeSummary,courseMark,markNeeded,classEvents,dueEvents,moodLinks,moodStreak,yearReport,splitBill,budgetRouter,routerFormat,assistant,stats,plan,financialInput,checkedWorkspace,monthsBetween,today,emptyData,providers,roots,first,month,lunarOf,nextLunar,holidayOf,fallsOn,occurrencesIn,workItems,repeatText,reminders,habitStats,gradeCard,cardLines,guessCat,categories,catOf,spendByCat,wallets,people,goalPercent,statementColumns,statementItems,toICS,fromICS,weekReview,sample}'
 ].join('\n')
 fs.writeFileSync('server/shared.mjs',domain)
 const shell=read('frontend/layout.html').replace('/* CSS */',()=>css)
@@ -73,7 +76,7 @@ const app=wrap(linked)
 fs.mkdirSync('public',{recursive:true})
 fs.writeFileSync('public/index.html',app)
 if(process.argv.includes('--hash'))console.log(createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex'))
-if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='840d7218b45399c9cce11abfd62616f32a36463fdb1ccfd281a877d49e222b06')throw Error('Gói giao diện khác phiên bản đã duyệt')
+if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='33c988e28a728c23459ed5fce662d1e299dd85651bb043a7a2fcbcb9c93f9bac')throw Error('Gói giao diện khác phiên bản đã duyệt')
 if(process.argv.includes('--standalone'))fs.writeFileSync('Planora.html',raw)
 console.log('Đã tạo web • CSS SHA-256',createHash('sha256').update(css).digest('hex'))
 

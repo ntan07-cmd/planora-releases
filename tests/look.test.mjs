@@ -5,7 +5,7 @@ import {packPath,readGift} from '../desktop/gift.mjs'
 import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {Vault} from '../server/vault.mjs'
-import {lookOk,safeTone,momentDates,momentFacts,readPack,mergePack,lunarOf,emptyData,sample,reminders,today} from '../server/shared.mjs'
+import {signPack,openSigned,openAdmin,learnedCats,merchant,monthlyHabits,statementColumns,lookOk,safeTone,momentDates,momentFacts,readPack,mergePack,lunarOf,emptyData,sample,reminders,today} from '../server/shared.mjs'
 import {validate,applyDelta} from '../server/validation.mjs'
 import {readWelcome} from '../desktop/profile.mjs'
 const id=n=>String(n).padStart(24,'a'),pic='data:image/jpeg;base64,/9j/4AAQ'
@@ -55,7 +55,7 @@ test('Looks and gifts are stored like other data, and older vaults open without 
  const next=applyDelta(old,{look:{accent:'#3f83d0'},gifts:{put:[{id:id(2),name:'Lan',date:today(),from:'',letter:'',look:{},moments:[]}],remove:[],order:[id(2)]}},new Map())
  assert.equal(next.look.accent,'#3f83d0');assert.equal(next.gifts.length,1)
  assert.throws(()=>applyDelta(old,{look:{accent:'blue'}},new Map()));assert.throws(()=>applyDelta(old,{look:[]},new Map()))
- const many=sample();many.gifts=Array.from({length:13},(_,i)=>({id:id(100+i),name:'A',date:today(),from:'',letter:'',look:{},moments:[]}));assert.throws(()=>validate(many))
+ const many=sample();many.gifts=Array.from({length:61},(_,i)=>({id:id(100+i),name:'A',date:today(),from:'',letter:'',look:{},moments:[]}));assert.throws(()=>validate(many))
 })
 test('The screen before sign-in only reads checked data and never the letter',()=>{
  assert.deepEqual(readWelcome({show:{name:'Lan'},pack:pack()}).show,{name:'Lan'});assert.equal(readWelcome({show:null}).pack,null)
@@ -81,8 +81,32 @@ test('Opening a gift file from the desktop finds the file and reads only a small
  assert.equal(packPath(['app','qua.PLANORA'],'/b'),resolve('/b/qua.PLANORA'));assert.equal(packPath(['app','--x=.planora']),null)
  const dir=mkdtempSync(join(tmpdir(),'planora-gift-')),at=n=>join(dir,n)
  try{
-  writeFileSync(at('a.planora'),'{"a":"ă"}');writeFileSync(at('a.txt'),'x');writeFileSync(at('big.planora'),Buffer.alloc(3*1024*1024+1));mkdirSync(at('d.planora'))
+  writeFileSync(at('a.planora'),'{"a":"ă"}');writeFileSync(at('a.txt'),'x');writeFileSync(at('big.planora'),Buffer.alloc(6*1024*1024+1));mkdirSync(at('d.planora'))
   assert.equal(readGift(at('a.planora')),'{"a":"ă"}')
   for(const n of ['a.txt','big.planora','d.planora','none.planora'])assert.equal(readGift(at(n)),'',n)
  }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+const adminPair=async()=>{const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',k.privateKey);return {key:[j.d,j.x,j.y].join('.'),pub:j.x+'.'+j.y}}
+test('Only gifts signed by the administrator open, and a key file must match the app',async()=>{
+ const {key,pub}=await adminPair(),other=await adminPair(),box=await signPack(pack(),key)
+ assert.deepEqual(await openSigned(box,pub),pack())
+ await assert.rejects(openSigned({...box,pack:box.pack.replace('Lan','Hoa')},pub),/không do quản trị/);await assert.rejects(openSigned(await signPack(pack(),other.key),pub),/không do quản trị/)
+ await assert.rejects(openSigned(box),/không do quản trị/,'the built-in key is a different one');await assert.rejects(openSigned(pack(),pub),/bản Planora cũ/);await assert.rejects(openSigned({planora:'look',v:2},pub));await assert.rejects(openSigned(null,pub))
+ await assert.rejects(openSigned(await signPack(pack({look:{cover:'x'}}),key),pub),/không đúng định dạng/)
+ assert.equal(await openAdmin({planora:'admin',v:1,key},pub),key);for(const bad of [{key:other.key},{key:other.key.split('.')[0]+'.'+pub},{},null])await assert.rejects(openAdmin(bad,pub),/khóa quản trị/)
+ const d=sample();d.prefs.admin=key;validate(d);d.prefs.admin='x';assert.throws(()=>validate(d))
+})
+test('A personal home accepts the new choices and nothing else',()=>{
+ assert(lookOk({layout:'album',font:'hand',motion:'petals',photos:[pic,pic],greets:{am:'Sáng rồi'},lines:['Một'],wishes:[{day:'02-29',text:'Chúc'}]}))
+ for(const bad of [{layout:'toString'},{motion:'constructor'},{font:'x'},{photos:[]},{photos:Array(7).fill(pic)},{photos:['https://a/b.png']},{photos:['data:image/png;base64,'+'A'.repeat(260001)]},{greets:{}},{greets:{noon:'a'}},{lines:[' ']},{lines:Array(32).fill('a')},{wishes:[{day:'13-01',text:'a'}]},{wishes:[{day:'01-01',text:'a',run:1}]}])assert(!lookOk(bad),JSON.stringify(bad).slice(0,60))
+})
+test('Bank lines from the same shop share a name, a category and a monthly suggestion',()=>{
+ assert.equal(merchant('THANH TOAN QR NETFLIX.COM 829311'),merchant('Netflix com GD 1200'));assert.equal(merchant('CHUYEN TIEN 123'),'chuyen tien')
+ const d=emptyData(),cat='0'.repeat(20)+'ca04',row=(n,date,name,amount,x={})=>({id:id(n),name,date,amount,type:'expense',...x});d.start='2025-01-01'
+ d.transactions=[row(1,'2026-01-10','NETFLIX 001',260000),row(2,'2026-02-11','NETFLIX 002',260000,{cat}),row(3,'2026-03-10','NETFLIX 003',270000),row(4,'2026-03-01','Cafe',50000),row(5,'2026-03-02','Cafe',50000),row(6,'2026-01-02','Quán A',50000),row(7,'2026-02-02','Quán A',90000),row(8,'2026-03-02','Quán A',50000)]
+ assert.equal(learnedCats(d).get('netflix'),cat)
+ const list=monthlyHabits(d,'2026-03-20');assert.deepEqual(list.map(x=>[x.key,x.amount,x.due,x.count]),[['netflix',260000,10,3]])
+ d.prefs.notBills=['netflix'];validate(d);assert.equal(monthlyHabits(d,'2026-03-20').length,0);delete d.prefs.notBills;assert.equal(monthlyHabits(d,'2026-05-20').length,0,'stopped two months ago')
+ d.prefs.banks=[{head:'ngay|so tien',wallet:'0'.repeat(20)+'aa01',cols:[0,1,-1,-1,2]}];validate(d);d.prefs.banks[0].cols[0]=900;assert.throws(()=>validate(d))
 })

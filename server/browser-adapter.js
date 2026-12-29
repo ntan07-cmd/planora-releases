@@ -56,11 +56,14 @@ const backend=(()=>{
   open:async(password,exists)=>begin(await call(exists?'login':'setup',{password})),
   demo:async()=>{token=(await call('demo',{})).token},
   logout,
+  send:(path,body)=>call(path,body),
+  join:async b=>begin(await call('join',b)),
+  recover:async b=>begin(await call('recover',b)),
   async commit(s,before,next,items){
    const files=Object.entries(items).filter(([,b])=>b!=null)
    const meta={rev:s.rev,changes:diff(before,next),files:files.map(([id,b])=>({id,size:b.size}))}
    const r=await call('changes',files.length?frame(meta,files.map(([,b])=>b)):meta)
-   s.rev=r.rev
+   s.rev=r.rev;syncSoon()
   },
   calendar:url=>call('calendar',{url}),
   file:async f=>new Blob([await call('files/'+f.id,undefined,{binary:true})],{type:f.type}),

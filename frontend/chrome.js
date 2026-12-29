@@ -67,7 +67,7 @@ function togglePop(key,b){
  if(key==='profile')box.innerHTML=`<div class="accountInfo">${circleIcon('UserRound','var(--green)',22)}<div><b>Minh An</b><small>${session.demo?'Bản dùng thử · Dữ liệu mẫu':'Không gian cá nhân'}</small></div></div>
   ${line('look','Palette','Giao diện')}${line('settings','Settings2','Cài đặt') }${line('ai','Sparkles','Cấu hình trợ lý AI')}
   ${line('prefs','BellRing','Nhắc việc và lịch')}${line('guide','BookOpen','Hướng dẫn nhanh')}
-  ${!session.demo?line('export','Database','Sao lưu kèm tệp'):''}
+  ${cloudAPI()?line('sync','Cloud','Đồng bộ',syncLine()):''}${!session.demo?line('export','Database','Sao lưu kèm tệp'):''}
   <hr>${line('leave','LogOut',session.demo?'Thoát bản dùng thử':'Đăng xuất','','danger')}`
  if(key==='bell'){
   let groups=[['Quá hạn',entries.filter(x=>x.date<t)],['Hôm nay',entries.filter(x=>x.date===t)],['Ngày mai',entries.filter(x=>x.date>t)]]
@@ -125,14 +125,14 @@ function sectionHeading(){
 function settings(){
  const demo=session.demo
  dialog('Cài đặt',`<div class="profileLine">${circleIcon('UserRound','var(--green)',24)}<div><b>Minh An</b><small>${demo?'Đang dùng thử · Dữ liệu mẫu sẽ được xóa khi thoát':'Dữ liệu mã hóa trong trình duyệt này'}</small></div></div>
- <section class="configGroup"><h3>Giao diện</h3><div class="spread"><div class="row">${I(night?'Moon':'Sun')} Chế độ ${night?'tối':'sáng'}</div>${button('appearance',night?'Dùng giao diện sáng':'Dùng giao diện tối',night?'Sun':'Moon')}</div>${button('look',`<span>Màu, ảnh và cách sắp xếp<small>Chỉnh cho bạn hoặc soạn tặng người khác</small></span>${I('ChevronRight',16)}`,'Palette','popLine')}</section>
+ <section class="configGroup"><h3>Giao diện</h3><div class="spread"><div class="row">${I(night?'Moon':'Sun')} Chế độ ${night?'tối':'sáng'}</div>${button('appearance',night?'Dùng giao diện sáng':'Dùng giao diện tối',night?'Sun':'Moon')}</div>${button('look',`<span>Màu, ảnh và cách sắp xếp<small>Theo ý bạn</small></span>${I('ChevronRight',16)}`,'Palette','popLine')}</section>
  <section class="configGroup"><h3>Nhắc việc & lịch</h3>
  ${button('prefs',`<span>Nhắc việc và ngày âm<small>${data.prefs.remind===false?'Đang tắt nhắc việc':'Nhắc trước '+(data.prefs.lead??10)+' phút · '+(showLunar()?'Hiện ngày âm':'Ẩn ngày âm')}</small></span>${I('ChevronRight',16)}`,'BellRing','popLine')}
  ${button('calendars',`<span>Lịch liên kết<small>${data.feeds.length?data.feeds.length+' lịch đang theo dõi':'Google, Outlook, Apple và tệp .ics'}</small></span>${I('ChevronRight',16)}`,'CalendarRange','popLine')}</section>
  <section class="configGroup"><h3>Trợ lý & tài chính</h3>
  ${button('ai',`<span>Trợ lý AI<small>${ai?clean(ai.model):'Xử lý trên máy · Cấu hình API'}</small></span>${I('ChevronRight',16)}`,'Sparkles','popLine')}
  ${button('budget','<span>Quy tắc phân bổ<small>Chi tiêu, tiết kiệm và trả nợ</small></span>'+I('ChevronRight',16),'SlidersHorizontal','popLine')}</section>
- ${demo?'':`<section class="configGroup"><h3>Dữ liệu cá nhân</h3><p>Sao lưu trước khi đổi trình duyệt, đổi máy hoặc xóa dữ liệu.</p><div class="row">${button('export','Sao lưu kèm tệp','Download') }${button('restore','Khôi phục','Database')}</div></section>`}
+ ${demo?'':`<section class="configGroup"><h3>Dữ liệu cá nhân</h3>${cloudAPI()?button('sync',`<span>Đồng bộ qua Google<small>${syncLine()}</small></span>${I('ChevronRight',16)}`,'Cloud','popLine')+button('recovery',`<span>Mã khôi phục<small>${syncInfo?.recovery?'Đã tạo mã':syncInfo?.on?'Chưa có mã cho máy này':'Phòng khi quên mật khẩu'}</small></span>${I('ChevronRight',16)}`,'KeyRound','popLine'):''}<p>Sao lưu trước khi đổi trình duyệt, đổi máy hoặc xóa dữ liệu.</p><div class="row">${button('export','Sao lưu kèm tệp','Download') }${button('restore','Khôi phục','Database')}</div></section>`}
  ${button('leave',demo?'Thoát bản dùng thử':'Đăng xuất','LogOut','btn full danger')}`,'','','','newSettings')
 }
 

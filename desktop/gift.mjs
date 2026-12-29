@@ -7,7 +7,7 @@ export const packPath=(argv,cwd='.')=>{const v=argv.slice(1).findLast(isPack);re
 export function readGift(path){
  try{
   const s=statSync(path)
-  if(isPack(path)&&s.isFile()&&s.size<=3*1024*1024)return readFileSync(path,'utf8')
+  if(isPack(path)&&s.isFile()&&s.size<=6*1024*1024)return readFileSync(path,'utf8')
  }catch{}
  return ''
 }

@@ -68,9 +68,10 @@ function enter(d,s){
  }
  window.scrollTo({top:0,behavior:'instant'});render()
  pendingGift().catch(error)
+ resetSync();startSync().catch(()=>{})
 }
 function leave(){
  if(busy)throw Error('Vui lòng chờ lưu xong.')
- lastChange=null;resetGrowth();clearAlerts();stopNote();noteQuery='';noteFilter='all';ai=null;invalidateAI();resetQuick();query='';data=null;session=null;closeModal();$('#toast').textContent='';$('#toast').classList.remove('show');$('#files').value='';$('#backup').value=''
+ lastChange=null;resetGrowth();clearAlerts();resetSync();stopNote();noteQuery='';noteFilter='all';ai=null;invalidateAI();resetQuick();query='';data=null;session=null;closeModal();$('#toast').textContent='';$('#toast').classList.remove('show');$('#files').value='';$('#backup').value=''
  applyLook();lookDraft=null;giftDraft=null;startPicks.clear();view='';homepage();window.scrollTo({top:0,behavior:'instant'})
 }

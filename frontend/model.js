@@ -150,7 +150,7 @@ function checkedWorkspace(d){
  if(d.notes===undefined)d.notes=[]
  upgradeWorkspace(d)
  checkPrefs(d.prefs,v=>v||invalid())
- if(!lookOk(d.look)||d.gifts.length>12)invalid()
+ if(!lookOk(d.look)||d.gifts.length>60)invalid()
  for(const field of ['notes','folders','docs','transactions','debts','bills','goals','events',...extraGroups]){
   if(!Array.isArray(d[field]))invalid()
   for(const x of d[field]){

@@ -78,14 +78,15 @@ function dashboard(){
  const quickStatus=ai?.parse?'Câu nhập gửi tới '+clean(ai.provider):'Nhận diện trên máy'
  const l=myLook(),side=[cardOn('goals')&&`<section class="panel goalCard">${overviewGoals(gs)}</section>`,cardOn('notes')&&`<section class="panel recentCard">${recentNotes()}</section>`].filter(Boolean)
  const middle=[cardOn('day')&&`<section class="panel dayCard">${homeAgenda()}</section>`,cardOn('money')&&`<section class="panel monthCard">${overviewMoney(s,p)}</section>`,side.length&&`<div class="rightDeck">${side.join('')}</div>`].filter(Boolean)
+ const art=l.layout&&homeArt(l,{name:shortName(),desc,moments:data.moments,live:true,actions:button('newtodo','Thêm việc','Plus','btn inkBtn')+button('note','Ghi chú mới','SquarePen','btn frostBtn'),tag:l.letter?button('letter','Lời nhắn','MailOpen','giftTag'):''})
  return `<div class="mainDeck">
- <section class="meadow ${heroClass(l)} ${cardOn('assistant')?'':'wide'}" data-scene="${season}" data-bloom="${flower}" ${coverStyle(l)}>
+ ${art||`<section class="meadow ${heroClass(l)} ${cardOn('assistant')?'':'wide'}" data-scene="${season}" data-bloom="${flower}" ${coverStyle(l)}>
   ${heroClass(l)?(heroClass(l)==='covered'?'':panorama()):`${panorama()}<div class="solar"></div><canvas id="miniIsland" width="820" height="762" aria-hidden="true"></canvas>`}
   <div class="morning"><div class="skyDate">${I('CalendarDays',16)}${dateLong(t)}, ${t.slice(0,4)}${showLunar()?`<span class="moonDate">${I('Moon',13)} ${lunarText(t)} âm lịch${holidayOf(t)?' · '+holidayOf(t):''}</span>`:''}</div>
   <h1 class="${(helloWord(l)+shortName()).length>14?'long':''}">${clean(helloWord(l))} ${clean(shortName())}<span>.</span></h1>
   ${l.line?`<p class="ownLine">${clean(l.line)}</p>`:''}<p>${desc}</p><div class="row">${button('newtodo','Thêm việc','Plus','btn inkBtn') }${button('note','Ghi chú mới','SquarePen','btn frostBtn')}</div></div>
-  ${l.letter?button('letter',l.from?'Từ '+clean(l.from):'Lời nhắn','MailOpen','isDemo giftTag'):session.demo?button('settings','Dùng thử','','isDemo'):''}
- </section>
+  ${l.letter?button('letter','Lời nhắn','MailOpen','isDemo giftTag'):session.demo?button('settings','Dùng thử','','isDemo'):''}
+ </section>`}
  ${cardOn('assistant')?`<section class="pilot panel">
   <div class="rowHead"><div class="row">${assistantOrb()}<div><h3>Trợ lý AI</h3><small class="providerTag">${ai?clean(ai.model):'Trên máy'}</small></div></div>${ib('ai','SlidersHorizontal','Cài đặt trợ lý','viewMore')}</div>
   <div class="askWell"><textarea id="quick" ${quickBusy?'readonly':''} maxlength="5000" rows="2" placeholder="Tạo lịch, viết ghi chú, tạo thư mục và tệp, ghi thu chi…" aria-label="Yêu cầu trợ lý Planora">${clean(quickDraft)}</textarea>

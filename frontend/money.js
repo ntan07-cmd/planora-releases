@@ -128,14 +128,21 @@ function chooseStatement(){
 }
 function statementDialog(rows){
  if(rows.length<2)throw Error('Tệp chưa có dòng giao dịch nào.')
- const map=statementColumns(rows),width=Math.max(...rows.slice(0,50).map(r=>r.length)),head=rows[Math.max(0,map.header)]
+ const map=statementColumns(rows),headings=rows[Math.max(0,map.header)],print=map.header<0?'':headings.map(c=>plainText(String(c)).trim()).join('|').slice(0,600)
+ // The same bank uses the same headings, so its columns and wallet are remembered.
+ const bank=print&&data.prefs.banks?.find(b=>b.head===print),names=['date','name','debit','credit','amount'],learned=learnedCats(data),chosen=new Map()
+ if(bank)names.forEach((k,i)=>map[k]=bank.cols[i])
+ const width=Math.max(...rows.slice(0,50).map(r=>r.length)),head=rows[Math.max(0,map.header)]
  const opts={'-1':'Không có',...Object.fromEntries(Array.from({length:width},(_,i)=>['c'+i,(String(head[i]||'').trim()||'Cột '+colName(i)).slice(0,40)]))},key=n=>n<0?'-1':'c'+n
- dialog('Nhập sao kê ngân hàng',`<p>Kiểm tra cột Planora đã nhận ra. Dữ liệu chỉ đọc trên máy này.</p>`+grid(select('cDate','Ngày',key(map.date),opts),select('cName','Nội dung',key(map.name),opts))+`<div class="three">${select('cDebit','Tiền ra',key(map.debit),opts)}${select('cCredit','Tiền vào',key(map.credit),opts)}${select('cAmount','Hoặc một cột số tiền',key(map.amount),opts)}</div>`+select('wallet','Ghi vào ví',mainWallet,Object.fromEntries(wallets(data).map(w=>[w.id,w.name])))+'<div id="statementRows"></div>','Nhập giao dịch',async f=>{
+ dialog('Nhập sao kê ngân hàng',`<p>${bank?'Planora dùng lại các cột bạn đã chọn cho ngân hàng này.':'Kiểm tra cột Planora đã nhận ra. Lần sau Planora sẽ nhớ cho ngân hàng này.'} Dữ liệu chỉ đọc trên máy này.</p>`+grid(select('cDate','Ngày',key(map.date),opts),select('cName','Nội dung',key(map.name),opts))+`<div class="three">${select('cDebit','Tiền ra',key(map.debit),opts)}${select('cCredit','Tiền vào',key(map.credit),opts)}${select('cAmount','Hoặc một cột số tiền',key(map.amount),opts)}</div>`+select('wallet','Ghi vào ví',wallets(data).some(w=>w.id===bank?.wallet)?bank.wallet:mainWallet,Object.fromEntries(wallets(data).map(w=>[w.id,w.name])))+'<div id="statementRows"></div>','Nhập giao dịch',async f=>{
   const list=pick().filter(x=>!x.dup)
   if(!list.length)throw Error('Không có giao dịch mới để nhập.')
   if(list.length>5000)throw Error('Nhập tối đa 5.000 giao dịch mỗi lần.')
   finDate=first(list.map(x=>x.date).sort().at(-1));finTab='log';chosenDay='';view='finance'
-  await update(d=>d.transactions.push(...list.map(({dup,...x})=>({id:uid(),...x,...(f.wallet===mainWallet?{}:{wallet:f.wallet})}))),'Đã nhập '+list.length+' giao dịch')
+  await update(d=>{
+   d.transactions.push(...list.map(({dup,...x})=>({id:uid(),...x,...(f.wallet===mainWallet?{}:{wallet:f.wallet})})))
+   if(print)d.prefs.banks=[{head:print,wallet:f.wallet,cols:[col('cDate'),col('cName'),col('cDebit'),col('cCredit'),col('cAmount')]},...(d.prefs.banks||[]).filter(b=>b.head!==print)].slice(0,20)
+  },'Đã nhập '+list.length+' giao dịch')
  },'','statementBox')
  const form=$('#form'),col=n=>form.elements[n].value==='-1'?-1:+form.elements[n].value.slice(1)
  function pick(){
@@ -144,12 +151,34 @@ function statementDialog(rows){
   return statementItems(rows,{header:map.header,date:col('cDate'),name:col('cName'),debit:col('cDebit'),credit:col('cCredit'),amount:col('cAmount')}).filter(x=>x.date<=today()).map(x=>{
    const k=[x.date,x.amount,plainText(x.name)].join('|'),n=seen.get(k)||0
    if(n)seen.set(k,n-1)
-   return {...x,dup:n>0}
+   const m=merchant(x.name),cat=x.type==='expense'?chosen.get(m)||learned.get(m):''
+   return {...x,...(cat?{cat}:{}),dup:n>0}
   })
  }
  function preview(){
   const list=pick(),fresh=list.filter(x=>!x.dup)
-  $('#statementRows').innerHTML=list.length?`<div class="spread"><b>${fresh.length} giao dịch mới</b><small>${list.length-fresh.length?list.length-fresh.length+' khoản đã có, sẽ bỏ qua · ':''}Vào ${money(sum(fresh.filter(x=>x.type==='income')))} · Ra ${money(sum(fresh.filter(x=>x.type==='expense')))}</small></div><div class="statementList">${list.slice(0,40).map(x=>`<div class="${x.dup?'dup':''}"><small>${compactDate(x.date)}</small><span>${clean(x.name)}<small>${x.dup?'Đã có':x.type==='expense'?catBadge(x):'Thu nhập'}</small></span><b class="${x.type==='income'?'good':''}">${x.type==='income'?'+':'−'}${money(x.amount)}</b></div>`).join('')}</div>${list.length>40?'<small>Đang hiện 40 dòng đầu.</small>':''}`:'<p class="warning">Chưa đọc được giao dịch. Hãy chọn lại cột ngày và số tiền.</p>'
+  $('#statementRows').innerHTML=list.length?`<div class="spread"><b>${fresh.length} giao dịch mới</b><small>${list.length-fresh.length?list.length-fresh.length+' khoản đã có, sẽ bỏ qua · ':''}Vào ${money(sum(fresh.filter(x=>x.type==='income')))} · Ra ${money(sum(fresh.filter(x=>x.type==='expense')))}</small></div><div class="statementList">${list.slice(0,40).map(x=>`<div class="${x.dup?'dup':''}"><small>${compactDate(x.date)}</small><span>${clean(x.name)}<small>${x.dup?'Đã có':x.type==='expense'?`<select data-merchant="${clean(merchant(x.name))}" aria-label="Danh mục của ${clean(x.name)}">${categories(data).map(c=>`<option value="${c.id}" ${c.id===catOf(x)?'selected':''}>${clean(c.name)}</option>`).join('')}</select>`:'Thu nhập'}</small></span><b class="${x.type==='income'?'good':''}">${x.type==='income'?'+':'−'}${money(x.amount)}</b></div>`).join('')}</div>${list.length>40?'<small>Đang hiện 40 dòng đầu.</small>':''}`:'<p class="warning">Chưa đọc được giao dịch. Hãy chọn lại cột ngày và số tiền.</p>'
  }
- form.addEventListener('change',preview);preview()
+ form.addEventListener('change',e=>{
+  const m=e.target.dataset?.merchant
+  // One choice covers every line from the same shop.
+  if(m!=null)chosen.set(m,e.target.value)
+  const at=$('.statementList')?.scrollTop||0;preview();if($('.statementList'))$('.statementList').scrollTop=at
+ });preview()
 }
+
+/* Suggest turning a repeated expense into a monthly bill. */
+function againPanel(){
+ const list=monthlyHabits(data)
+ return list.length?card(glyphHead('Repeat','Có vẻ là chi phí hằng tháng','#8a6ccb'),`<p class="sub">Các khoản này lặp lại nhiều tháng liền. Thêm vào chi phí cố định để Planora trừ trước và nhắc hạn.</p><div class="againList">${list.map(x=>`<div class="fileline"><div><b>${clean(x.name)}</b><small>Khoảng ${money(x.amount)} · ngày ${x.due} · ${x.count} tháng liền</small></div>${button('againAdd:'+encodeURIComponent(x.key),'Thêm','Plus')}${ib('againSkip:'+encodeURIComponent(x.key),'X','Không phải hằng tháng','flat')}</div>`).join('')}</div>`):''
+}
+function againAdd(id){
+ const key=decodeURIComponent(id),x=monthlyHabits(data).find(x=>x.key===key)
+ if(!x)return toast('Khoản này đã thay đổi.')
+ dialog('Thêm chi phí hằng tháng',titleInput(x.name,'Khoản phải chi')+cashInput('amount','Số tiền mỗi kỳ',x.amount)+input('due','Ngày đến hạn',x.due,'number','required min=1 max=31')+(month(x.last.date)===month(today())?'<small>Khoản đã chi tháng này sẽ được tính là đã trả.</small>':''),'Thêm chi phí',f=>{
+  const paid=month(x.last.date)===month(today())?x.last.id:'',amount=Math.max(+f.amount,paid?x.last.amount:0),bill={id:uid(),name:f.name.trim(),amount,date:first(today()),due:+f.due,repeat:true}
+  // The new name may differ, so the shop is also marked as handled.
+  return update(d=>{d.bills.push(bill);d.prefs.notBills=[...new Set([...(d.prefs.notBills||[]),key])].slice(-300);const t=d.transactions.find(t=>t.id===paid);if(t){t.type='bill';t.ref=bill.id;delete t.cat}},'Đã thêm chi phí hằng tháng')
+ },button('close','Hủy'))
+}
+const againSkip=id=>update(d=>{d.prefs.notBills=[...new Set([...(d.prefs.notBills||[]),decodeURIComponent(id)])].slice(-300)},'Sẽ không gợi ý khoản này nữa')

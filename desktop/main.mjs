@@ -15,7 +15,7 @@ import {randomUUID,randomBytes} from 'node:crypto'
 import {execFile} from 'node:child_process'
 import {once} from 'node:events'
 const appDir=app.getAppPath()
-const {edition,version,channel,build}=JSON.parse(readFileSync(join(appDir,'package.json')))
+const {edition,version,channel,build,google}=JSON.parse(readFileSync(join(appDir,'package.json')))
 const win=edition==='win32'
 const info=channelInfo(channel,version,build)
 const {productName,versionLabel}=info
@@ -216,13 +216,16 @@ async function boot(){
  const marker=join(dir,'opened-'+versionLabel)
  if(existsSync(store.file)&&!existsSync(marker))await store.snapshot()
  const secret=randomBytes(32).toString('hex')
- const device={secret,verify,snapshot:store.snapshot,defaultUsername:'Planora',
+ const device={secret,verify,
+  // Only Google's own sign-in page may be opened this way.
+  open:url=>{if(new URL(url).origin!=='https://accounts.google.com')throw Error('Địa chỉ không hợp lệ.');return shell.openExternal(url)},
+  snapshot:store.snapshot,defaultUsername:'Planora',
   protect(key){
    if(!['darwin','win32'].includes(process.platform)||!safeStorage.isEncryptionAvailable())throw Error('Kho hệ điều hành chưa sẵn sàng.')
    return safeStorage.encryptString(key.toString('base64'))
   },
   unprotect:wrapped=>Buffer.from(safeStorage.decryptString(Buffer.from(wrapped)),'base64')}
- server=createApp({dir,device})
+ server=createApp({dir,device,google})
  server.listen(0,'127.0.0.1')
  await once(server,'listening')
  local='http://127.0.0.1:'+server.address().port+'/'
