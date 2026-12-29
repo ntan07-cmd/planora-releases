@@ -3,7 +3,7 @@ const localApp=()=>{if(typeof backend==='undefined'||session.demo)throw Error('L
 function calendarsDialog(){
  dialog('Lịch liên kết',`<p>Xem lịch Google, Outlook hoặc Apple ngay trong Planora. Lịch liên kết chỉ để xem, không thay đổi lịch gốc.</p>
  <div class="feedList">${data.feeds.map(f=>`<div class="feedRow" style="--hue:${f.color||'#5b7cc9'}"><i></i><div><b>${clean(f.name)}</b><small>${f.items.length} mục · ${f.synced?'Cập nhật '+clean(f.synced):'Chưa cập nhật'}</small></div>${ib('feedHide:'+f.id,f.hidden?'EyeOff':'Eye',f.hidden?'Hiện lịch':'Ẩn lịch','flat')}${ib('feedSync:'+f.id,'RefreshCw','Cập nhật','flat')}${ib('delete:feeds:'+f.id,'Trash2','Bỏ liên kết','flat')}</div>`).join('')||nothing('CalendarRange','Chưa có lịch nào được liên kết')}</div>
- <div class="row wrapRow">${button('feedAdd','Liên kết bằng địa chỉ','Link','btn primary')}${button('icsImport','Nhập tệp .ics','Upload')}${button('icsExport','Xuất lịch của tôi','Download')}</div>`)
+ <div class="actionGrid">${button('feedAdd','Liên kết bằng địa chỉ','Link','btn primary')}${button('icsImport','Nhập tệp .ics','Upload')}${button('icsExport','Xuất lịch của tôi','Download')}</div>`)
 }
 function feedForm(){
  localApp()
@@ -77,11 +77,12 @@ async function prefsForm(){
  if(session!==s)return
  dialog('Nhắc việc và lịch',`<section class="configGroup"><h3>Nhắc việc</h3>${check('remind','Hiện thông báo khi đến giờ',p.remind!==false)}${grid(select('lead','Nhắc trước',String('m'+(p.lead??10)),Object.fromEntries(Object.entries(remindChoices).filter(([k])=>k.startsWith('m')))),input('morning','Giờ nhắc việc cả ngày',p.morning||'08:00','time'))}<small>Lịch thi luôn được nhắc trước 1 ngày và 1 giờ. ${desk?'Khi khóa ứng dụng, thông báo chỉ ghi “Bạn có lịch sắp tới” và không lộ nội dung.':'Giữ Planora mở để nhận nhắc việc.'}</small></section>
  <section class="configGroup"><h3>Lịch Việt Nam</h3>${check('lunar','Hiện ngày âm lịch',p.lunar!==false)}${check('holidays','Hiện ngày lễ, Tết',p.holidays!==false)}</section>
+ <section class="configGroup"><h3>Hiện và nhắc trên lịch</h3>${check('classes','Buổi học trong thời khóa biểu',p.classes!==false)}${check('dues','Hạn thanh toán chi phí và khoản nợ',p.dues!==false)}</section>
  <section class="configGroup"><h3>Tập trung</h3><div class="three">${input('focus','Mỗi phiên (phút)',p.focus||25,'number','required min="1" max="240"')}${input('rest','Nghỉ (phút)',p.rest||5,'number','required min="1" max="120"')}${input('daily','Mục tiêu ngày (phút)',p.daily??120,'number','required min="0" max="1440"')}</div></section>
  ${app?`<section class="configGroup"><h3>Ứng dụng</h3>${check('shortcut','Ghi nhanh từ mọi nơi bằng '+(desk.windows?'Ctrl+Shift+Space':'⌘⇧Space'),app.shortcut)}${check('startup','Tự mở Planora khi bật máy',app.startup)}</section>`:''}`,'Lưu cài đặt',async f=>{
   if(app)await desk.options({shortcut:!!f.shortcut,startup:!!f.startup})
   focusLength=0
-  await update(d=>{d.prefs={...d.prefs,remind:!!f.remind,lead:remindValue(f.lead),morning:f.morning,lunar:!!f.lunar,holidays:!!f.holidays,focus:+f.focus,rest:+f.rest,daily:+f.daily}},'Đã lưu cài đặt')
+  await update(d=>{d.prefs={...d.prefs,remind:!!f.remind,lead:remindValue(f.lead),morning:f.morning,lunar:!!f.lunar,holidays:!!f.holidays,classes:!!f.classes,dues:!!f.dues,focus:+f.focus,rest:+f.rest,daily:+f.daily}},'Đã lưu cài đặt')
  },'','newSettings')
 }
 

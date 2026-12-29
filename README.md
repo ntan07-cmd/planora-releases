@@ -12,7 +12,7 @@ Lịch có ngày âm, công việc, mục tiêu, thói quen, tập trung, thẻ 
 
 [Tải trang chủ đảo bốn mùa mẫu](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Island.html) · [Các phiên bản và mã SHA-256](https://github.com/ntan07-cmd/planora-releases/releases)
 
-Planora 6.4.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
+Planora 6.5.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
 
 ## Cài đặt
 
@@ -20,6 +20,25 @@ Planora 6.4.0 chưa có chứng thư nhà phát hành Windows và chưa qua Appl
 2. Bấm **Tạo tài khoản**, hoặc **Xem thử với dữ liệu mẫu** để dạo một vòng trước. Trang chủ HTML riêng là tùy chọn: kéo tệp vào cửa sổ, kiểm tra nguồn tệp rồi bấm **Xác nhận**.
 3. Lần đầu, chọn tên đăng nhập và mật khẩu từ 8 ký tự. Lần sau chỉ cần nhập mật khẩu. Dùng **Cài đặt → Thay trang chủ** để chọn tệp khác, sau đó đăng xuất để xem.
 4. Đóng cửa sổ chỉ ẩn ứng dụng. Chọn **Khóa ngay** trước khi giao máy cho người khác. Phím tắt là ⌘⇧L trên Mac, Ctrl+Shift+L trên Windows. Đăng xuất và thoát hẳn sẽ kết thúc phiên.
+
+## Có gì mới trong 6.5.0
+
+**Giao diện căn chỉnh lại**
+- Nút, ô nhập, thẻ và khung dùng chung một hệ kích thước và bo góc, ở cả nền sáng và nền tối.
+- Thanh điều hướng, tiêu đề trang và nội dung thẳng cùng một mép. Ở màn hình 1280 đến 1390px, thanh điều hướng không còn tràn khỏi khung.
+
+**Học tập**
+- Môn học với tín chỉ, học kỳ, cách tính điểm và thời khóa biểu. Buổi học tự hiện trên lịch và được nhắc trước.
+- Điểm trung bình hệ 10 và hệ 4. Cho biết cần bao nhiêu điểm ở phần còn lại để đạt mức mong muốn. Quy đổi dùng thang A từ 8,5; B+ từ 8,0; B từ 7,0; C+ từ 6,5; C từ 5,5; D+ từ 5,0; D từ 4,0. Trường của bạn có thể dùng thang khác.
+
+**Nhật ký**
+- Ghi tâm trạng bằng một lần bấm ngay ở Tổng quan, thêm vài dòng khi muốn, xem cả năm theo màu.
+- So sánh tâm trạng với thói quen và thời gian tập trung. Phần này chỉ tính trên máy.
+
+**Tài chính**
+- Hạn chi phí và khoản nợ hiện trên lịch, nhắc trước một ngày và trong ngày. Có thể tắt trong Nhắc việc và lịch.
+- Báo cáo năm: thu chi từng tháng, danh mục theo tháng, khoản chi lớn nhất, xuất Excel.
+- Chia tiền nhóm: tách phần của bạn thành chi tiêu và ghi phần còn lại vào sổ vay mượn.
 
 ## Có gì mới trong 6.4.0
 

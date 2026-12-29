@@ -3,11 +3,12 @@ async function act(action,b,e){
  let [op,id,ref]=action.split(':')
  if(op==='menuPop')return togglePop(id,b)
  if(session)hidePop()
- if(liveNote&&['assistantEntry','nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance','habit','cards','growTab','focusOn','statement','noteTemplate','cardsAdd','reviewNote'].includes(op)){
+ if(liveNote&&['assistantEntry','nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance','habit','cards','growTab','focusOn','statement','noteTemplate','cardsAdd','reviewNote','course','courseMarks','journal','study'].includes(op)){
   await flushNote()
   if(['leave','nav','addfile','cards','growTab','focusOn','statement'].includes(op))stopNote()
  }
  if(session&&growOps.has(op))return growAct(op,id,ref)
+ if(session&&studyOps.has(op))return studyAct(op,id,ref)
  if(session&&calendarOps.has(op))return calendarAct(op,id,ref,action)
  switch(op){
  case 'undoLast':return undoLast()
@@ -16,6 +17,9 @@ async function act(action,b,e){
  case 'loan':finDate=first(today());return txnForm(id,'','',{who:decodeURIComponent(ref||'')})
  case 'saveFor':finDate=first(today());return txnForm('save','','',{goal:id})
  case 'statement':return chooseStatement()
+ case 'split':finDate=first(today());return splitForm()
+ case 'reportMonth':finDate=id+'-01';finTab='log';chosenDay='';window.scrollTo({top:0,behavior:'instant'});break
+ case 'reportCSV':return exportReport()
  case 'noteTemplate':return templateDialog()
  case 'template':closeModal();return useTemplate(id)
  case 'dropEvent':return dropEvent(id,ref)
@@ -84,7 +88,7 @@ async function act(action,b,e){
  case 'year':year+=+id;goalSlice='all';break
  case 'goal':if(!id&&view!=='goals')year=+today().slice(0,4);return goalForm(id)
  case 'delete':return removeOne(id,ref)
- case 'fmonth':chosenDay='';if(id==='1'&&finDate>=first(today()))return toast('Chỉ xem các tháng đã bắt đầu.');finDate=shift(finDate,+id);break
+ case 'fmonth':chosenDay='';if(finTab==='report'){const next=shift(finDate,12*Number(id));if(next.slice(0,4)>today().slice(0,4))return toast('Chỉ xem các năm đã bắt đầu.');finDate=next>first(today())?first(today()):next;break}if(id==='1'&&finDate>=first(today()))return toast('Chỉ xem các tháng đã bắt đầu.');finDate=shift(finDate,+id);break
  case 'now':finDate=first(today());break
  case 'fintab':if(view!=='finance'){stopNote();view='finance';window.scrollTo({top:0,behavior:'instant'})}finTab=id;chosenDay='';break
  case 'chooseDay':chosenDay=chosenDay===id?'':id;break

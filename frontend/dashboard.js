@@ -417,7 +417,7 @@ async function undoQuick(){
 }
 document.addEventListener('keydown',e=>{if(e.target.id==='quick'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();quickAdd().catch(error)}})
 
-const launchPages=[['fintab:cats','Ngân sách theo danh mục','ChartPie','Tài chính'],['fintab:wallets','Ví và tài khoản','Wallet','Tài chính'],['fintab:loans','Sổ vay mượn','HandCoins','Tài chính'],['statement','Nhập sao kê ngân hàng','FileSpreadsheet','Tài chính'],['growTab:focus','Đồng hồ tập trung','Timer','Rèn luyện'],['growTab:cards','Ôn thẻ ghi nhớ','GalleryHorizontalEnd','Rèn luyện'],['growTab:review','Tổng kết tuần','ChartColumn','Rèn luyện'],['calendars','Lịch liên kết và tệp .ics','CalendarRange','Lịch trình'],['prefs','Nhắc việc và ngày âm','BellRing','Cài đặt']]
+const launchPages=[['growTab:courses','Điểm số và thời khóa biểu','GraduationCap','Rèn luyện'],['growTab:journal','Nhật ký và tâm trạng','BookHeart','Rèn luyện'],['fintab:report','Báo cáo tài chính năm','ChartColumn','Tài chính'],['split','Chia tiền nhóm','Split','Tài chính'],['fintab:cats','Ngân sách theo danh mục','ChartPie','Tài chính'],['fintab:wallets','Ví và tài khoản','Wallet','Tài chính'],['fintab:loans','Sổ vay mượn','HandCoins','Tài chính'],['statement','Nhập sao kê ngân hàng','FileSpreadsheet','Tài chính'],['growTab:focus','Đồng hồ tập trung','Timer','Rèn luyện'],['growTab:cards','Ôn thẻ ghi nhớ','GalleryHorizontalEnd','Rèn luyện'],['growTab:review','Tổng kết tuần','ChartColumn','Rèn luyện'],['calendars','Lịch liên kết và tệp .ics','CalendarRange','Lịch trình'],['prefs','Nhắc việc và ngày âm','BellRing','Cài đặt']]
 function launcher(initial='',category='',date=''){
  const allowed=new Set()
  if(category||date){
@@ -434,6 +434,8 @@ function launcher(initial='',category='',date=''){
   ...data.folders.map(n=>['open:'+n.id,n.name,'FolderClosed','Thư mục']),
   ...data.habits.map(h=>['habit:'+h.id,h.name,'Flame','Thói quen']),
   ...data.cards.map(c=>['card:'+c.id,c.name,'GalleryHorizontalEnd','Thẻ ôn · '+c.deck,c.back]),
+  ...data.courses.map(c=>['course:'+c.id,c.name,'GraduationCap','Môn học · '+(c.term||c.credits+' tín chỉ'),c.teacher]),
+  ...data.moods.filter(m=>m.note).map(m=>['journal:'+m.date,m.note.slice(0,90),'BookHeart','Nhật ký · '+vnDate(m.date),m.note]),
   ...data.goals.map(n=>['goal:'+n.id,n.name,'Target','Mục tiêu · '+n.percent+'%',n.group]),
   ...data.transactions.slice().reverse().map(n=>['editTxn:'+n.id,n.name,'Wallet',money(n.amount),vnDate(n.date)]),
   ...(category||date?[]:launchPages)]

@@ -4,7 +4,7 @@ export class Problem extends Error{
 }
 export const check=(condition,msg='Dữ liệu không hợp lệ.',code=422)=>{if(!condition)throw new Problem(code,msg)}
 export const MiB=1024*1024,MAX_JSON=16*MiB,MAX_FILE=128*MiB,MAX_TOTAL=512*MiB
-export const groups=['events','goals','transactions','bills','debts','notes','docs','folders','habits','sessions','cards','feeds','wallets','cats']
+export const groups=['events','goals','transactions','bills','debts','notes','docs','folders','habits','sessions','cards','feeds','wallets','cats','courses','moods']
 export const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const string=(x,len)=>typeof x==='string'&&x.length<=len
 export const isId=id=>typeof id==='string'&&/^[a-f0-9]{24}$/.test(id)

@@ -108,7 +108,7 @@ function sectionHeading(){
   ;[sub,act]=growthHeading()
  }else if(view==='finance'){
   sub='Thu chi, tiết kiệm và trả nợ'
-  act=pager('fmonth',monthTitle(finDate))+(month(finDate)!==month(today())?button('now','Tháng này'):'')+ib('statement','FileSpreadsheet','Nhập sao kê ngân hàng')+ib('budget','SlidersHorizontal','Quy tắc phân bổ')+primary('txn','Ghi thu chi')
+  act=pager('fmonth',finTab==='report'?'Năm '+finDate.slice(0,4):monthTitle(finDate))+((finTab==='report'?finDate.slice(0,4)!==today().slice(0,4):month(finDate)!==month(today()))?button('now',finTab==='report'?'Năm nay':'Tháng này'):'')+ib('statement','FileSpreadsheet','Nhập sao kê ngân hàng')+ib('budget','SlidersHorizontal','Quy tắc phân bổ')+primary('txn','Ghi thu chi')
  }else if(view==='notes'){
   sub='Ghi chép và sơ đồ'
   act=button('noteTemplate','Dùng mẫu','LayoutList')+button('newchart','Vẽ sơ đồ','Workflow')+primary('note','Viết mới','SquarePen')

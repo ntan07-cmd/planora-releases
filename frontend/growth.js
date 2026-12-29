@@ -1,6 +1,6 @@
 /* Habits, focus sessions, spaced repetition and the weekly review */
 let growTab='habits',focusRun=null,studyQueue=null,reviewStart='',deckOpen='',focusLength=0
-const growTabs=[['habits','Thói quen','Flame'],['focus','Tập trung','Timer'],['cards','Thẻ ôn','GalleryHorizontalEnd'],['review','Tổng kết tuần','ChartColumn']]
+const growTabs=[['habits','Thói quen','Flame'],['focus','Tập trung','Timer'],['cards','Thẻ ôn','GalleryHorizontalEnd'],['courses','Môn học','GraduationCap'],['journal','Nhật ký','BookHeart'],['review','Tổng kết tuần','ChartColumn']]
 const habitHues=['#d9603b','#1b9a79','#3f83d0','#8a6ccb','#c9902d','#cf4d7c','#2f9aa0','#5b7a3a']
 const minutesText=n=>n<60?n+' phút':Math.floor(n/60)+' giờ'+(n%60?' '+n%60+' phút':'')
 const dueCards=(t=today())=>data.cards.filter(c=>c.due<=t)
@@ -11,12 +11,14 @@ function growthHeading(){
  const t=today(),due=data.habits.filter(h=>!h.paused&&habitDue(h,t)),done=due.filter(h=>(h.log[t]||0)>=h.goal).length
  if(growTab==='focus')return ['Hôm nay '+minutesText(focusOf(t)),button('sessionAdd','Ghi phiên đã làm','Plus')]
  if(growTab==='cards')return [dueCards().length+' thẻ cần ôn hôm nay',button('cardsAdd','Thêm nhiều thẻ','ClipboardPaste')+primary('card','Thêm thẻ')]
+ if(growTab==='courses')return ['Điểm số, tín chỉ và thời khóa biểu',primary('course','Thêm môn học')]
+ if(growTab==='journal')return [moodStreak(data,today())?'Đã ghi '+moodStreak(data,today())+' ngày liên tiếp':'Ghi lại một ngày trong vài giây',primary('journal:'+today(),'Viết hôm nay','PenLine')]
  if(growTab==='review')return ['Nhìn lại để lên kế hoạch tốt hơn',primary('reviewNote','Lưu thành ghi chú','NotebookPen')]
  return [due.length?'Đã xong '+done+'/'+due.length+' thói quen hôm nay':'Giữ nhịp mỗi ngày một chút',primary('habit','Thêm thói quen')]
 }
 function growth(){
  const nav=`<div class="finNav growNav">${growTabs.map(([k,n,i])=>button('growTab:'+k,n+(k==='cards'&&dueCards().length?`<b>${dueCards().length}</b>`:''),i,k===growTab?'picked':'',`aria-pressed="${k===growTab}"`)).join('')}</div>`
- return nav+({habits:habitsPage,focus:focusPage,cards:cardsPage,review:reviewPage})[growTab]()
+ return nav+({habits:habitsPage,focus:focusPage,cards:cardsPage,courses:coursesPage,journal:journalPage,review:reviewPage})[growTab]()
 }
 
 /* Habits */
@@ -193,13 +195,13 @@ function reviewPage(){
 }
 function reviewText(){
  const r=weekReview(data,reviewStart||weekStartOf(today()),today()),li=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>'
- return {name:'Tổng kết tuần '+compactDate(r.start)+' – '+compactDate(r.last),tag:'Tổng kết',html:`<h2>Kết quả</h2>${li(['Hoàn thành '+r.done+'/'+r.total+' việc','Tập trung '+minutesText(r.focus),'Chi '+money(r.spent)+', thu '+money(r.income),...r.habits.map(h=>clean(h.name)+': '+h.done+'/'+h.due)])}<h2>Điều làm tốt</h2><p><br></p><h2>Điều cần thay đổi</h2><p><br></p>${r.open.length?'<h2>Còn dang dở</h2>'+li(r.open.slice(0,20).map(e=>clean(e.name))):''}<h2>Trọng tâm tuần tới</h2>${li(r.next.length?r.next.slice(0,10).map(e=>compactDate(e.date)+' · '+clean(e.name)):['…'])}`}
+ return {name:'Tổng kết tuần '+compactDate(r.start)+' – '+compactDate(r.last),tag:'Tổng kết',html:`<h2>Kết quả</h2>${li(['Hoàn thành '+r.done+'/'+r.total+' việc',...(r.mood?['Tâm trạng trung bình '+markText(r.mood)+'/5']:[]),'Tập trung '+minutesText(r.focus),'Chi '+money(r.spent)+', thu '+money(r.income),...r.habits.map(h=>clean(h.name)+': '+h.done+'/'+h.due)])}<h2>Điều làm tốt</h2><p><br></p><h2>Điều cần thay đổi</h2><p><br></p>${r.open.length?'<h2>Còn dang dở</h2>'+li(r.open.slice(0,20).map(e=>clean(e.name))):''}<h2>Trọng tâm tuần tới</h2>${li(r.next.length?r.next.slice(0,10).map(e=>compactDate(e.date)+' · '+clean(e.name)):['…'])}`}
 }
 
 /* Overview strip */
 function growthToday(){
  const t=today(),due=data.habits.filter(h=>!h.paused&&habitDue(h,t)),cards=dueCards().length,focus=focusOf(t),goal=data.prefs.daily??120
- return `<section class="panel growDeck"><div class="rowHead"><h3>${glyphHead('Flame','Rèn luyện hôm nay','#d9603b')}</h3>${button('nav:growth','Mở rèn luyện','ArrowRight','seeMore')}</div><div class="growLine">
+ return `<section class="panel growDeck"><div class="rowHead"><h3>${glyphHead('Flame','Rèn luyện hôm nay','#d9603b')}</h3>${moodOn(t)?'':`<div class="homeMood"><span>Hôm nay bạn thấy thế nào?</span>${[1,2,3,4,5].map(n=>`<button data-do="mood:${t}:${n}" style="--hue:${moodHues[n]}" title="${moodNames[n]}" aria-label="${moodNames[n]}">${I(moodIcons[n],20)}</button>`).join('')}</div>`}${button('nav:growth','Mở rèn luyện','ArrowRight','seeMore')}</div><div class="growLine">
  <div class="habitChips">${due.slice(0,8).map(h=>{const n=h.log[t]||0,ok=n>=h.goal;return `<button data-do="${ok?'habitTick:'+h.id+':'+t:'habitAdd:'+h.id+':1'}" class="${ok?'full':''}" style="--hue:${h.color};--v:${Math.min(100,100*n/h.goal)}%" aria-pressed="${ok}"><i>${ok?I('Check',13):I('Plus',13)}</i><span>${clean(h.name)}</span>${h.goal>1?`<small>${n}/${h.goal}</small>`:''}</button>`}).join('')||button('habit','Thêm thói quen đầu tiên','Plus','plusLine')}</div>
  <button class="growStat" data-do="growTab:focus">${circleIcon('Timer','#d9603b')}<div><b>${minutesText(focus)}</b><small>Tập trung · mục tiêu ${minutesText(goal)}</small></div></button>
  <button class="growStat" data-do="growTab:cards">${circleIcon('GalleryHorizontalEnd','#7a68c9')}<div><b>${cards} thẻ</b><small>${cards?'Cần ôn hôm nay':'Đã ôn xong'}</small></div></button></div></section>`

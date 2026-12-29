@@ -153,20 +153,22 @@ const amountRow=(label,value,cl='')=>`<div class="spread amountrow ${cl}"><span>
 function finance(){
  const s=stats(data,finDate),t=today(),current=s.m===month(t),result=current?aiResult:null,ratio=result?.ratio??data.budget.ratio,p=plan(s,ratio,result?.sequence)
  const tx=s.current.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date))
- const head=`<section class="panel metrics">${metric('Số dư khả dụng',s.cash,'Wallet','balance')}${metric('Thu trong tháng',s.income,'TrendingUp') }${metric('Chi trong tháng',s.spent,'TrendingDown') }${metric('Đã trả nợ',s.paid,'CreditCard')}${metric('Đã tiết kiệm',s.saved,'PiggyBank')}</section>
- <div class="toolrow fintabs"><div class="finNav">${[['plan','Phân bổ','ChartPie'],['debt','Khoản nợ','CreditCard'],['fixed','Phải chi','ReceiptText'],['log','Giao dịch','ArrowRightLeft'],['cats','Danh mục','ShoppingBag'],['wallets','Ví','Wallet'],['loans','Vay mượn','HandCoins'],['dev','Dự án','CodeXml']].map(([k,t,i])=>button('fintab:'+k,t,i,k===finTab?'picked':'',`aria-pressed="${k===finTab}"`)).join('')}</div></div>`
+ const yearly=finTab==='report'?yearReport(data,+finDate.slice(0,4)):null
+ const head=`<section class="panel metrics">${yearly?reportMetrics(yearly):metric('Số dư khả dụng',s.cash,'Wallet','balance')+metric('Thu trong tháng',s.income,'TrendingUp')+metric('Chi trong tháng',s.spent,'TrendingDown')+metric('Đã trả nợ',s.paid,'CreditCard')+metric('Đã tiết kiệm',s.saved,'PiggyBank')}</section>
+ <div class="toolrow fintabs"><div class="finNav">${[['plan','Phân bổ','ChartPie'],['debt','Khoản nợ','CreditCard'],['fixed','Phải chi','ReceiptText'],['log','Giao dịch','ArrowRightLeft'],['cats','Danh mục','ShoppingBag'],['wallets','Ví','Wallet'],['loans','Vay mượn','HandCoins'],['dev','Dự án','CodeXml'],['report','Báo cáo','ChartColumn']].map(([k,t,i])=>button('fintab:'+k,t,i,k===finTab?'picked':'',`aria-pressed="${k===finTab}"`)).join('')}</div></div>`
  const lines=items=>items.map(x=>`<button data-do="editTxn:${x.id}" class="fileline"><span class="tile">${I(x.type==='transfer'?'ArrowLeftRight':positive(x)?'TrendingUp':x.type==='dev'?'CodeXml':isSpend(x)?categories(data).find(c=>c.id===catOf(x))?.icon||'ReceiptText':'ReceiptText')}</span><div><b>${clean(x.name)}</b><small>${vnDate(x.date)} · ${txnKinds[x.type]}${x.type==='expense'?' · '+catBadge(x):''}${data.wallets.length?' · '+clean(walletName(x.wallet)):''}</small></div><b class="${positive(x)?'good':''}">${x.type==='transfer'?'':positive(x)?'+':'−'}${money(x.amount)}</b>${I('ChevronRight',16)}</button>`).join('')||nothing('ReceiptText','Chưa ghi nhận giao dịch')
  const debtRows=p.debts.map(x=>`<div class="debt"><div class="spread"><div><b>${clean(x.name)}</b><small>${x.rate}%/năm · Ngày ${Math.min(x.due,day(end(finDate)))} hằng tháng</small>${dueLabel(x)}</div>${ib('debt:'+x.id,'Pencil','Chỉnh khoản nợ','flat')}</div>
  ${meter((1-x.balance/x.amount)*100)}${amountRow('Dư nợ',x.balance)}${amountRow('Tối thiểu còn phải trả',x.required)}${x.past?amountRow('Trong đó quá hạn kỳ trước',x.past,'bad'):''}
  ${amountRow('Dành trả thêm',x.extra)}${amountRow('Đề xuất trả',x.extra+x.reserved,'good') }
  ${x.balance&&current?button('txn:repay:'+x.id,'Ghi trả nợ','HandCoins','btn full'):''}</div>`).join('')
- if(finTab==='debt')return head+card('Tổng dư nợ · '+money(sum(s.debts,b=>b.balance)),`<p class="sub">Dư nợ giảm khi ghi trả nợ. Lãi suất dùng để xếp ưu tiên, chưa tự cộng tiền lãi và phí.</p><div class="debtgrid">${debtRows||nothing('CreditCard','Chưa có khoản nợ')}</div>`,primary('debt','Thêm nợ'))
- if(finTab==='fixed')return head+card('Còn phải chi · '+money(s.fixed),s.bills.map(b=>`<div class="fileline"><span class="tile">${I('CalendarClock')}</span><div><b>${clean(b.name)}</b><small>${money(b.amount)} · Ngày ${Math.min(b.due,day(end(finDate)))}${b.repeat?' hằng tháng':' · Một lần'}${b.over?' · Còn nợ kỳ trước':''}</small>${dueLabel(b)}</div><b>${b.left?money(b.left):'Đã trả'}</b>${b.left&&current?button('txn:bill:'+b.id,'Ghi trả','','btn'):''}${ib('bill:'+b.id,'Pencil','Sửa chi phí','flat')}</div>`).join('')||nothing('CalendarClock','Chưa có chi phí cố định'),primary('bill','Thêm chi phí'))
+ if(finTab==='debt')return head+card(glyphHead('CreditCard','Tổng dư nợ · '+money(sum(s.debts,b=>b.balance)),'#5a7fd0'),`<p class="sub">Dư nợ giảm khi ghi trả nợ. Lãi suất dùng để xếp ưu tiên, chưa tự cộng tiền lãi và phí.</p><div class="debtgrid">${debtRows||nothing('CreditCard','Chưa có khoản nợ')}</div>`,primary('debt','Thêm nợ'))
+ if(finTab==='fixed')return head+card(glyphHead('ReceiptText','Còn phải chi · '+money(s.fixed),'#c9762f'),s.bills.map(b=>`<div class="fileline"><span class="tile">${I('CalendarClock')}</span><div><b>${clean(b.name)}</b><small>${money(b.amount)} · Ngày ${Math.min(b.due,day(end(finDate)))}${b.repeat?' hằng tháng':' · Một lần'}${b.over?' · Còn nợ kỳ trước':''}</small>${dueLabel(b)}</div><b>${b.left?money(b.left):'Đã trả'}</b>${b.left&&current?button('txn:bill:'+b.id,'Ghi trả','','btn'):''}${ib('bill:'+b.id,'Pencil','Sửa chi phí','flat')}</div>`).join('')||nothing('CalendarClock','Chưa có chi phí cố định'),primary('bill','Thêm chi phí'))
  if(finTab==='log')return head+dailyLedger(s,tx,lines)
  if(finTab==='cats')return head+catsPanel(s)
  if(finTab==='wallets')return head+walletsPanel()
  if(finTab==='loans')return head+loansPanel()
- if(finTab==='dev')return head+card('Vốn đã chi cho dự án',`<div class="metrics pair">${metric('Trong tháng',sumType(tx,'dev'),'CodeXml') }${metric('Lũy kế đến cuối kỳ',sumType(data.transactions.filter(x=>x.date<=s.cut),'dev'),'Coins')}</div>${lines(tx.filter(x=>x.type==='dev'))}`,primary('txn:dev','Ghi vốn'))
+ if(yearly)return head+reportPanel(yearly)
+ if(finTab==='dev')return head+card(glyphHead('CodeXml','Vốn đã chi cho dự án','#8a6ccb'),`<div class="metrics pair">${metric('Trong tháng',sumType(tx,'dev'),'CodeXml') }${metric('Lũy kế đến cuối kỳ',sumType(data.transactions.filter(x=>x.date<=s.cut),'dev'),'Coins')}</div>${lines(tx.filter(x=>x.type==='dev'))}`,primary('txn:dev','Ghi vốn'))
  const nextDay=day(t)===day(end(t))
  const split=`<div class="flowstats">${allocationRibbon(s,p)}${amountRow('Chi phí còn phải trả',s.fixed)}${amountRow('Nợ tối thiểu còn lại',s.minimum)}${amountRow('Dành cho sinh hoạt · '+s.days+' ngày',s.living)}
  ${s.short||s.dailyGap?`<p class="warning">${s.short?'Thiếu '+money(s.short)+' để đủ chi phí và mức trả nợ tối thiểu. ':''}${s.dailyGap?'Ngân sách sinh hoạt còn thiếu '+money(s.dailyGap)+'.':''}</p>`:''}
@@ -179,8 +181,8 @@ function finance(){
  ${current?card(glyphHead('CalendarDays','Hôm nay','#367bc2'),`<div class="pair metrics">${metric('Đã kiếm',sumType(s.daily,'income'),'TrendingUp')}${metric('Đã chi',sumType(s.daily,'expense','dev','bill'),'TrendingDown')}</div>
  <div class="duo">${button('txn:income','Ghi thu','Plus') }${button('txn:expense','Ghi chi','Plus')}</div><div class="tomorrow"><small>Gợi ý chi ngày mai</small><strong>${money(s.tomorrow)}</strong><small>${nextDay?'Tạm giữ một ngày từ số dư cuối tháng. Kiểm tra lại khi sang tháng mới.':'Chia đều ngân sách sinh hoạt cho '+s.days+' ngày còn lại, tính từ ngày mai.'}</small></div>`):''}
  ${flowChart(s)}
- ${current?card(result?'Kế hoạch từ AI':'Phân bổ bằng AI',aiBox,I('Sparkles'),'aibox'):''}
- ${card('Dự án',amountRow('Vốn đã chi trong tháng',sumType(tx,'dev')),ib('txn:dev','Plus','Thêm vốn'))}</div></div>`
+ ${current?card(glyphHead('Sparkles',result?'Kế hoạch từ AI':'Phân bổ bằng AI','var(--accent)'),aiBox,'','aibox'):''}
+ ${card(glyphHead('CodeXml','Dự án','#8a6ccb'),amountRow('Vốn đã chi trong tháng',sumType(tx,'dev')),ib('txn:dev','Plus','Thêm vốn'))}</div></div>`
 }
 const cashInput=(key,label,v,min=1)=>input(key,label+' (₫)',v==null?'':Number(v).toLocaleString('vi-VN'),'text','required inputmode="numeric" data-min="'+min+'" maxlength="15"')
 function moneySource(type,id){
@@ -256,7 +258,7 @@ function dailyLedger(s,tx,lines){
  let max=Math.max(1,...days.flatMap(x=>[x.earned,x.spent]))
  if(!chosenDay?.startsWith(s.m))chosenDay=''
  let chosen=days.find(x=>x.date===chosenDay)
- return card('Thu chi theo ngày',`<div class="legend row"><span><i></i>Thu nhập</span><span><i></i>Chi tiêu</span></div>
+ return card(glyphHead('ChartNoAxesColumn','Thu chi theo ngày','var(--accent)'),`<div class="legend row"><span><i></i>Thu nhập</span><span><i></i>Chi tiêu</span></div>
  <div class="chart">${days.map((d,i)=>`<button data-do="chooseDay:${d.date}" class="${chosenDay===d.date?'picked':''}" title="${compactDate(d.date)} · Thu ${money(d.earned)} · Chi ${money(d.spent)}" aria-label="Xem giao dịch ${compactDate(d.date)}"><span><i style="height:${100*d.earned/max}%"></i><i style="height:${100*d.spent/max}%"></i></span><small>${i===0||i===days.length-1||(i+1)%5===0&&i<days.length-2?i+1:''}</small></button>`).join('')}</div>
  <small>Chọn cột để lọc giao dịch. Biểu đồ chi gồm chi tiêu, chi phí cố định và vốn dự án. Tiền trả nợ và tiết kiệm được theo dõi riêng.</small>
  ${chosen?`<div class="metrics pair">${metric('Thu ngày '+compactDate(chosen.date),chosen.earned,'TrendingUp') }${metric('Chi ngày '+compactDate(chosen.date),chosen.spent,'TrendingDown')}</div>`:''}`,button('chooseDay:','Cả tháng','','textbtn'))+card(chosen?'Giao dịch '+vnDate(chosen.date):'Giao dịch trong tháng',lines(chosen?chosen.items:tx),'','ledger')

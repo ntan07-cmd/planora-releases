@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,mkdtempSync,rmSync,mkdirSync,writeFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {emptyData,sample,lunarOf,nextLunar,holidayOf,occurrencesIn,workItems,reminders,habitStats,gradeCard,cardLines,guessCat,categories,catOf,spendByCat,wallets,people,goalPercent,statementColumns,statementItems,toICS,fromICS,weekReview,stats,today} from '../server/shared.mjs'
+import {gradeSummary,courseMark,markNeeded,classEvents,dueEvents,moodLinks,moodStreak,yearReport,splitBill,emptyData,sample,lunarOf,nextLunar,holidayOf,occurrencesIn,workItems,reminders,habitStats,gradeCard,cardLines,guessCat,categories,catOf,spendByCat,wallets,people,goalPercent,statementColumns,statementItems,toICS,fromICS,weekReview,stats,today} from '../server/shared.mjs'
 import {validate} from '../server/validation.mjs'
 import {calendarURL,fetchCalendar} from '../server/calendar.mjs'
 import {createAlerts} from '../desktop/alerts.mjs'
@@ -129,15 +129,79 @@ test('Linked calendars accept only public HTTPS addresses, also after a redirect
  assert(!seen.some(u=>u.includes('192.168')))
  await assert.rejects(fetchCalendar('https://x.example.com/big',async()=>new Response('BEGIN:VCALENDAR'+'x'.repeat(6*1024*1024))),/5 MiB/)
 })
+const course=o=>({id:id(),name:'Môn',date:'2026-06-01',until:'2026-06-30',color:'#3f83d0',term:'Học kỳ 1',teacher:'',credits:3,slots:[],parts:[],...o})
+const parts=(...rows)=>rows.map(([weight,score],i)=>({name:'P'+i,weight,score}))
+test('Course marks, target marks and grade averages',()=>{
+ const c=course({parts:parts([10,9],[30,8],[60,null])}),m=courseMark(c)
+ assert.equal(m.done,false);assert.equal(m.left,60);assert.equal(m.average,8.25);assert.equal(m.final,null)
+ assert.equal(markNeeded(c,8.5),8.7)
+ assert(markNeeded(c,9.9)>10)
+ assert.equal(markNeeded(c,1),0)
+ assert.equal(markNeeded(course({parts:parts([100,7])}),8),null)
+ // Rounding to one decimal happens before the letter is chosen.
+ assert.deepEqual(courseMark(course({parts:parts([50,8.4],[50,8.5])})).letter.slice(1),['A',4])
+ const g=gradeSummary([course({credits:4,parts:parts([1,9])}),course({credits:2,parts:parts([1,3])}),c,course({credits:0,parts:parts([1,10])})])
+ assert.deepEqual([g.count,g.credits,g.passed],[2,6,4])
+ assert.equal(Math.round(g.four*100),267);assert.equal(g.ten,7)
+ assert.equal(gradeSummary([]).four,null);assert.equal(courseMark(course({})).letter,null)
+})
+test('Classes follow the timetable and stop with the term',()=>{
+ const d=emptyData();d.courses=[course({slots:[{day:0,time:'07:30',until:'09:00',room:'A1'}]})]
+ assert.deepEqual(classEvents(d,'2026-05-20','2026-07-20').map(e=>e.date),['2026-06-01','2026-06-08','2026-06-15','2026-06-22','2026-06-29'])
+ const list=reminders(d,Date.parse('2026-06-01T00:00:00+07:00'),24)
+ assert.equal(list.length,1);assert.equal(new Date(list[0].at).toISOString(),'2026-06-01T00:20:00.000Z')
+ d.prefs.classes=false
+ assert.equal(reminders(d,Date.parse('2026-06-01T00:00:00+07:00'),24).length,0)
+})
+test('Payment dates appear until paid, use month ends and are reminded a day before',()=>{
+ const d=emptyData(),b={id:id(),name:'Tiền nhà',amount:3000,due:31,date:'2026-05-01',repeat:true},once={id:id(),name:'Học phí',amount:900,due:20,date:'2026-06-01',repeat:false},debt={id:id(),name:'Vay',amount:1000,min:400,rate:0,due:10,date:'2026-06-01'}
+ d.bills=[b,once];d.debts=[debt]
+ d.transactions=[{id:id(),type:'bill',ref:b.id,name:'x',amount:3000,date:'2026-05-30'},{id:id(),type:'repay',ref:debt.id,name:'x',amount:800,date:'2026-06-02'}]
+ const list=dueEvents(d,'2026-05-01','2026-07-31','2026-06-15').map(e=>[e.date,e.name,e.done,e.label])
+ assert.deepEqual(list.filter(x=>x[1]==='Tiền nhà').map(x=>x.slice(0,3)),[['2026-05-31','Tiền nhà',true],['2026-06-30','Tiền nhà',false],['2026-07-31','Tiền nhà',false]])
+ assert.equal(list.filter(x=>x[1]==='Học phí').length,1)
+ assert.equal(list.find(x=>x[1]==='Vay'&&x[0]==='2026-06-10')[2],true)
+ assert.match(list.find(x=>x[1]==='Vay'&&x[0]==='2026-07-10')[3],/200/)
+ const at=x=>new Date(x.at+7*36e5).toISOString().slice(5,16),seen=reminders({...d,debts:[]},Date.parse('2026-06-29T00:00:00+07:00')).map(at)
+ assert.deepEqual(seen,['06-29T09:00','06-30T09:00'])
+ d.prefs.dues=false
+ assert.equal(reminders(d,Date.parse('2026-06-29T00:00:00+07:00')).length,0)
+})
+test('Mood links need enough days on both sides',()=>{
+ const d=emptyData(),t='2026-06-30',h={id:id(),name:'Đọc',date:'2026-06-01',goal:1,unit:'',days:[],log:{}}
+ d.habits=[h]
+ for(let i=0;i<10;i++){const date='2026-06-'+String(30-i).padStart(2,'0');d.moods.push({id:id(),name:'x',date,score:i%2?5:2});if(i%2)h.log[date]=1}
+ const [link]=moodLinks(d,t)
+ assert.deepEqual([link.yes,link.no,link.days],[5,2,10])
+ assert.equal(moodStreak(d,t),10);assert.equal(moodStreak(d,'2026-07-01'),10);assert.equal(moodStreak(d,'2026-07-02'),0)
+ d.moods=d.moods.slice(0,5);assert.deepEqual(moodLinks(d,t),[])
+})
+test('Yearly report totals agree with the ledger',()=>{
+ const d=emptyData(),tx=(type,amount,date,o={})=>({id:id(),type,name:'Cà phê',amount,date,...o})
+ d.transactions=[tx('income',1000,'2026-01-05'),tx('expense',200,'2026-01-06'),tx('dev',100,'2026-03-01'),tx('save',300,'2026-03-02'),tx('transfer',50,'2026-03-02'),tx('expense',70,'2025-12-31')]
+ const r=yearReport(d,2026,'2026-06-15')
+ assert.deepEqual([r.income,r.spend,r.kept,r.rate,r.average,r.saved,r.previous.spend],[1000,300,700,70,150,300,70])
+ assert.equal(r.cats.reduce((n,c)=>n+c.spent,0),r.spend)
+ assert.deepEqual(r.months.map(m=>m.future).indexOf(true),6)
+ assert.equal(yearReport(d,2020).rate,null)
+})
+test('Shared bills keep every đồng and post the right loans',()=>{
+ const base={name:'Ăn tối',amount:100000,date:'2026-06-01',people:['Hùng','Nam ','Hùng']}
+ const mine=splitBill(base)
+ assert.deepEqual(mine.map(x=>[x.type,x.amount,x.who]),[['expense',33334,undefined],['lend',33333,'Hùng'],['lend',33333,'Nam']])
+ const other=splitBill({...base,payer:'Nam'})
+ assert.deepEqual(other.map(x=>[x.type,x.amount]),[['borrow',33333],['expense',33333]])
+ assert.throws(()=>splitBill({...base,people:[' ']}));assert.throws(()=>splitBill({...base,payer:'Lan'}))
+})
 test('Weekly review, sample data and old workspaces stay valid',()=>{
  const d=sample()
  validate(d)
  const r=weekReview(d,'2026-06-01','2026-06-07')
  assert.equal(r.byDay.length,7)
  const old=emptyData()
- for(const k of ['habits','sessions','cards','feeds','wallets','cats','prefs'])delete old[k]
+ for(const k of ['habits','sessions','cards','feeds','wallets','cats','courses','moods','prefs'])delete old[k]
  assert.doesNotThrow(()=>reminders({...old,events:[event(today())]},Date.now()))
- for(const [k,bad] of [['habits',{goal:0}],['cards',{back:''}],['sessions',{minutes:5000}],['events',{repeat:{unit:'x',every:1}}],['events',{steps:[{text:'a'}]}]]){
+ for(const [k,bad] of [['habits',{goal:0}],['cards',{back:''}],['sessions',{minutes:5000}],['events',{repeat:{unit:'x',every:1}}],['events',{steps:[{text:'a'}]}],['moods',{score:6}],['courses',{slots:[{day:1,time:'10:00',until:'09:00',room:''}]}],['courses',{parts:[{name:'A',weight:10,score:11}]}]]){
   const x=sample();Object.assign(x[k][0],bad)
   assert.throws(()=>validate(x),undefined,k)
  }

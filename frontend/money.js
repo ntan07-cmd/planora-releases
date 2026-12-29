@@ -10,7 +10,7 @@ function catsPanel(s){
  const arcs=slices.map(r=>{const pct=100*r.spent/total,from=at;at+=pct;return `<circle cx="80" cy="80" r="64" pathLength="100" stroke="${r.color}" stroke-dasharray="${Math.max(.2,pct-(slices.length>1?.8:0))} 100" stroke-dashoffset="-${from}" transform="rotate(-90 80 80)"><title>${clean(r.name)} · ${money(r.spent)}</title></circle>`}).join('')
  return `<div class="catsLayout">${card(glyphHead('ChartPie','Chi theo danh mục','#3f83d0'),`<div class="catRing"><svg viewBox="0 0 160 160" role="img" aria-label="Tỷ lệ chi theo danh mục"><circle class="base" cx="80" cy="80" r="64"/>${arcs}</svg><div><small>Tổng chi</small><strong>${money(total)}</strong>${planned?`<small>Ngân sách ${money(planned)}</small>`:''}</div></div>
  <div class="ringLegend">${slices.slice(0,6).map(r=>`<span style="--dot:${r.color}">${clean(r.name)} <b>${Math.round(100*r.spent/total)}%</b></span>`).join('')||'<p class="sub">Ghi khoản chi đầu tiên để xem biểu đồ.</p>'}</div>${over.length?`<p class="warning">Vượt ngân sách: ${over.map(r=>clean(r.name)).join(', ')}.</p>`:''}`)}
- ${card('Ngân sách từng danh mục',`<div class="catRows">${shown.map(r=>{const pct=r.limit?100*r.spent/r.limit:0;return `<button data-do="cat:${r.id}" style="--hue:${pct>100?'var(--red)':r.color}"><span class="catIcon">${I(r.icon,18)}</span><div><div class="spread"><b>${clean(r.name)}</b><span>${money(r.spent)}${r.limit?`<small> / ${money(r.limit)}</small>`:''}</span></div>${r.limit?meter(pct):''}<small>${r.limit?(pct>100?'Vượt '+money(r.spent-r.limit):'Còn '+money(r.limit-r.spent)):r.count?r.count+' khoản · Chưa đặt ngân sách':'Chưa đặt ngân sách'}</small></div></button>`}).join('')}</div>`,primary('cat','Danh mục mới'))}</div>`
+ ${card(glyphHead('ShoppingBag','Ngân sách từng danh mục','var(--accent)'),`<div class="catRows">${shown.map(r=>{const pct=r.limit?100*r.spent/r.limit:0;return `<button data-do="cat:${r.id}" style="--hue:${pct>100?'var(--red)':r.color}"><span class="catIcon">${I(r.icon,18)}</span><div><div class="spread"><b>${clean(r.name)}</b><span>${money(r.spent)}${r.limit?`<small> / ${money(r.limit)}</small>`:''}</span></div>${r.limit?meter(pct):''}<small>${r.limit?(pct>100?'Vượt '+money(r.spent-r.limit):'Còn '+money(r.limit-r.spent)):r.count?r.count+' khoản · Chưa đặt ngân sách':'Chưa đặt ngân sách'}</small></div></button>`}).join('')}</div>`,primary('cat','Danh mục mới'))}</div>`
 }
 function catForm(id){
  const c=categories(data).find(x=>x.id===id)||{color:'#3f83d0',icon:'Shapes',limit:0},built=baseCats.some(b=>baseId(b[0])===id)
@@ -43,8 +43,47 @@ function loansPanel(){
  ${p.owed>0?`<div class="loanSum good"><b>${money(p.owed)}</b><small>Nợ bạn</small></div>${button('loan:collect:'+encodeURIComponent(p.name),'Đã nhận lại','ArrowDownLeft')}`:''}
  ${p.owe>0?`<div class="loanSum bad"><b>${money(p.owe)}</b><small>Bạn nợ</small></div>${button('loan:giveback:'+encodeURIComponent(p.name),'Đã trả','ArrowUpRight')}`:''}</div>`
  return `<div class="metrics pair loanTotals">${metric('Người khác nợ bạn',owed,'ArrowDownLeft')}${metric('Bạn đang nợ',owe,'ArrowUpRight')}</div>
- ${card('Sổ vay mượn',open.map(row).join('')||nothing('HandCoins','Không còn khoản vay mượn nào','Ghi nhanh bằng câu như “cho Hùng vay 500k” hoặc “mượn Nam 200k”.'),`<div class="row">${button('loan:lend','Cho vay','ArrowUpRight')}${primary('loan:borrow','Đi mượn')}</div>`)}
+ ${card(glyphHead('HandCoins','Sổ vay mượn','var(--accent)'),open.map(row).join('')||nothing('HandCoins','Không còn khoản vay mượn nào','Ghi nhanh bằng câu như “cho Hùng vay 500k” hoặc “mượn Nam 200k”.'),`<div class="row">${button('split','Chia tiền nhóm','Split')}${button('loan:lend','Cho vay','ArrowUpRight')}${primary('loan:borrow','Đi mượn')}</div>`)}
  ${closed.length?`<p class="sub">Đã xong: ${closed.map(p=>clean(p.name)).join(', ')}</p>`:''}`
+}
+
+function splitForm(){
+ const names=people(data).map(p=>p.name),many=data.wallets.length>0
+ dialog('Chia tiền nhóm',titleInput('','Khoản chung, ví dụ: Ăn tối')+grid(cashInput('amount','Tổng tiền'),input('date','Ngày',today(),'date','required max="'+today()+'"'))+`<label>Đi cùng ai, ngăn bằng dấu phẩy<input name="people" required maxlength="1000" placeholder="Hùng, Nam, Lan" autocomplete="off"></label>${names.length?`<div class="suggest nameChips">${names.slice(0,8).map(n=>`<button type="button" class="linkChip" data-name="${clean(n)}">${I('Plus',13)} ${clean(n)}</button>`).join('')}</div>`:''}`+
+ grid(select('payer','Ai đã trả?','',{'':'Tôi trả'}),pickCats(''))+(many?select('wallet','Ví dùng để trả',mainWallet,Object.fromEntries(wallets(data).map(w=>[w.id,w.name]))):'')+'<div class="markPreview" id="splitPreview" aria-live="polite"></div>','Chia và ghi sổ',f=>{
+  const rows=splitBill({name:f.name.trim(),amount:+f.amount,date:f.date,people:f.people.split(','),payer:f.payer,cat:f.cat,wallet:f.wallet&&f.wallet!==mainWallet?f.wallet:''})
+  view='finance';finTab='loans'
+  return update(d=>d.transactions.push(...rows.map(x=>({...x,id:uid()}))),'Đã chia cho '+(new Set(f.people.split(',').map(x=>x.trim()).filter(Boolean)).size+1)+' người')
+ })
+ const form=$('#form'),field=n=>form.querySelector('[name='+n+']')
+ const show=()=>{
+  const list=[...new Set(field('people').value.split(',').map(x=>x.trim()).filter(Boolean))],payer=field('payer'),old=payer.value,amount=+field('amount').value.replace(/\D/g,'')
+  payer.innerHTML='<option value="">Tôi trả</option>'+list.map(n=>`<option value="${clean(n)}">${clean(n)} trả</option>`).join('');payer.value=list.includes(old)?old:''
+  if(!list.length||!amount){$('#splitPreview').innerHTML='<span>Nhập số tiền và tên để xem mỗi người bao nhiêu.</span>';return}
+  const share=Math.floor(amount/(list.length+1))
+  $('#splitPreview').innerHTML=`<span>Mỗi người <b>${money(share)}</b></span><span>${payer.value?`Bạn nợ ${clean(payer.value)} <b>${money(share)}</b>`:`${list.length} người nợ bạn <b>${money(share*list.length)}</b>`}</span>`
+ }
+ form.addEventListener('input',show)
+ form.querySelector('.nameChips')?.addEventListener('click',e=>{const b=e.target.closest('[data-name]');if(!b)return;const list=field('people').value.split(',').map(x=>x.trim()).filter(Boolean),n=b.dataset.name;field('people').value=(list.includes(n)?list.filter(x=>x!==n):[...list,n]).join(', ');show()})
+ show()
+}
+
+/* Yearly report */
+const shortMoney=v=>Math.abs(v)>=1e9?markText(Math.round(v/1e8)/10)+' tỷ':Math.abs(v)>=1e6?markText(Math.round(v/1e5)/10)+' tr':Math.abs(v)>=1e3?Math.round(v/1e3)+'k':String(Math.round(v))
+const reportMetrics=r=>metric('Giữ lại cả năm',r.kept,'PiggyBank','balance')+metric('Tổng thu',r.income,'TrendingUp')+metric('Tổng chi',r.spend,'TrendingDown')+metric('Chi trung bình tháng',r.average,'CalendarDays')+metric('Đã trả nợ',r.repaid,'CreditCard')
+function reportPanel(r){
+ const top=Math.max(1,...r.months.flatMap(m=>[m.income,m.spend])),step=10**Math.floor(Math.log10(top)),max=Math.ceil(top/step*2)/2*step,change=(a,b)=>b?(a>=b?'Tăng ':'Giảm ')+Math.abs(Math.round(100*(a-b)/b))+'%':''
+ const notes=[r.rate==null?'':r.rate>=0?`Bạn giữ lại <b>${r.rate}%</b> thu nhập.`:`Bạn chi vượt thu nhập <b>${-r.rate}%</b>.`,r.previous.spend?`${change(r.spend,r.previous.spend)} chi so với năm ${r.year-1}.`:'',r.cats[0]?`Chi nhiều nhất cho <b>${clean(r.cats[0].name)}</b>, ${Math.round(100*r.cats[0].spent/r.spend)}% tổng chi.`:''].filter(Boolean)
+ if(!r.count)return card(glyphHead('ChartColumn','Báo cáo năm '+r.year,'#168a6d'),nothing('ChartColumn','Chưa có giao dịch trong năm '+r.year,'Chọn năm khác ở phía trên hoặc ghi giao dịch đầu tiên.'))
+ return card(glyphHead('ChartColumn','Thu và chi theo tháng','#168a6d'),`<div class="spread reportTop"><p>${notes.join(' ')}</p><div class="moodLegend"><span style="--dot:#168a6d">Thu</span><span style="--dot:#d97b2b">Chi</span></div></div>
+ <div class="yearBars"><div class="yearScale">${[1,.5,0].map(k=>`<span>${shortMoney(max*k)}</span>`).join('')}</div>${r.months.map((m,i)=>`<button data-do="reportMonth:${m.month}" class="${m.future?'next':''} ${m.month===month(today())?'now':''}" ${m.future?'disabled':''} aria-label="Tháng ${i+1}, thu ${money(m.income)}, chi ${money(m.spend)}"><span class="pairBars"><i style="height:${100*m.income/max}%;--dot:#168a6d"></i><i style="height:${100*m.spend/max}%;--dot:#d97b2b"></i></span><small>Th ${i+1}</small>${m.future?'':`<span class="tip" aria-hidden="true"><b>Tháng ${i+1}</b><span>Thu <b>${money(m.income)}</b></span><span>Chi <b>${money(m.spend)}</b></span><span>Còn <b>${money(m.kept)}</b></span></span>`}</button>`).join('')}</div>`,button('reportCSV','Xuất Excel','FileSpreadsheet'))+
+ `<div class="reportGrid">${card(glyphHead('ShoppingBag','Danh mục theo tháng','#d97b2b'),r.cats.length?`<div class="heatWrap"><table class="heatTable"><thead><tr><th scope="col">Danh mục</th>${r.months.map((m,i)=>`<th scope="col">${i+1}</th>`).join('')}<th scope="col">Cả năm</th></tr></thead><tbody>${r.cats.map(c=>{const most=Math.max(...r.cats.flatMap(c=>c.byMonth));return `<tr><th scope="row"><span>${I(c.icon,15)} ${clean(c.name)}</span></th>${c.byMonth.map((v,i)=>`<td style="--v:${v?Math.round(12+63*Math.sqrt(v/most)):0}%" title="${clean(c.name)} · Tháng ${i+1} · ${money(v)}">${v?shortMoney(v):''}</td>`).join('')}<td class="sum">${shortMoney(c.spent)}</td></tr>`}).join('')}</tbody></table></div>`:nothing('ShoppingBag','Chưa có khoản chi'))}
+ ${card(glyphHead('ReceiptText','Khoản chi lớn nhất','#3f83d0'),r.top.map(x=>`<button class="fileline" data-do="editTxn:${x.id}"><div><b>${clean(x.name)}</b><small>${vnDate(x.date)}</small></div><b>${money(x.amount)}</b></button>`).join('')||nothing('ReceiptText','Chưa có khoản chi'))}</div>`
+}
+async function exportReport(){
+ const year=finDate.slice(0,4),flat=s=>String(s).replace(/[\t\r\n]+/g,' '),rows=[['Ngày','Loại','Nội dung','Danh mục','Ví','Người liên quan','Số tiền'],...data.transactions.filter(x=>x.date.startsWith(year)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[vnDate(x.date),txnKinds[x.type],x.name,isSpend(x)?categories(data).find(c=>c.id===catOf(x))?.name||'':'',x.type==='transfer'?walletName(x.wallet)+' → '+walletName(x.to):walletName(x.wallet),x.who||'',(positive(x)||x.type==='transfer'?1:-1)*x.amount])]
+ download(await actionDocument('Thu-chi.xlsx',rows.map(r=>r.map(v=>{const s=flat(v);return s.includes('"')?'"'+s.replaceAll('"','""')+'"':s}).join('\t')).join('\n')),'Planora-thu-chi-'+year+'.xlsx')
+ toast('Đã xuất '+(rows.length-1)+' giao dịch')
 }
 
 /* Statements stay in memory until the user confirms the preview. */

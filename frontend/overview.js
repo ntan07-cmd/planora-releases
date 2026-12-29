@@ -21,7 +21,7 @@ function panorama(){
 function assistantOrb(){
  return `<span class="orbAI" aria-hidden="true"><svg viewBox="0 0 52 52" fill="none">${Array.from({length:10},(_,i)=>`<ellipse cx="26" cy="26" rx="23" ry="14" transform="rotate(${i*18} 26 26)" stroke="currentColor" stroke-width="1.2" opacity=".8"/>`).join('')}<path fill="currentColor" d="M26 16 Q27 25 36 26 Q27 27 26 36 Q25 27 16 26 Q25 25 26 16"/></svg></span>`
 }
-const allOn=d=>[...occurrencesIn(data.events,d,d),...feedEvents(d,d)].sort(order)
+const allOn=d=>[...occurrencesIn(data.events,d,d),...planned(d,d),...feedEvents(d,d)].sort(order)
 function homeAgenda(){
  const t=today(),d=dayFocus||t,items=allOn(d)
  const start=plus(d,-dow(d))
@@ -31,8 +31,8 @@ function homeAgenda(){
  }).join('')
  const rows=items.map(e=>`<div class="runItem ${e.done?'done':''}" ${tintAttr(e.type,e.color)}>
  <time>${e.time||'Cả ngày'}</time><i></i>
- <button data-do="${evAct(e)}"><b>${clean(e.name)}</b><small>${e.feed?clean(data.feeds.find(f=>f.id===e.feed).name):kinds[e.type]}${e.until?' · đến '+e.until:''}${e.priority==='high'?' · Ưu tiên':''}</small></button>
- ${e.feed?'':`<button class="tick" aria-label="${e.done?'Mở lại':'Hoàn thành'} ${clean(e.name)}" data-do="tick:${evRef(e)}">${e.done?I('Check',13):''}</button>`}
+ <button data-do="${evAct(e)}"><b>${clean(e.name)}</b><small>${evLabel(e)}${e.until?' · đến '+e.until:''}${e.priority==='high'?' · Ưu tiên':''}</small></button>
+ ${e.go?'':`<button class="tick" aria-label="${e.done?'Mở lại':'Hoàn thành'} ${clean(e.name)}" data-do="tick:${evRef(e)}">${e.done?I('Check',13):''}</button>`}
  </div>`).join('')
  return `<div class="rowHead"><h3>${glyphHead('CalendarDays','Lịch trình','#3273e0')}</h3>${ib('snapday:'+d,'ArrowUpRight','Mở lịch trình','viewMore')}</div>
  <div class="spread weekNav"><b>${d===t?'Hôm nay':dayNames[dow(d)]}, ${compactDate(d)}</b><div class="row">${d===t?'':button('focusDay:'+t,'Hôm nay','','textbtn') }${ib('focusDay:'+plus(d,-7),'ChevronLeft','Tuần trước','flat') }${ib('focusDay:'+plus(d,7),'ChevronRight','Tuần sau','flat')}</div></div>

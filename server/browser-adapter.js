@@ -34,7 +34,7 @@ const backend=(()=>{
   try{await call('logout',{},{keepalive:true})}catch{}finally{if(token===old)token=''}
  }
  addEventListener('pagehide',e=>{if(!e.persisted)logout()})
- const groups=['events','goals','transactions','bills','debts','notes','docs','folders','habits','sessions','cards','feeds','wallets','cats']
+ const groups=['events','goals','transactions','bills','debts','notes','docs','folders','habits','sessions','cards','feeds','wallets','cats','courses','moods']
  function diff(a,b){
   const changes={}
   for(const k of groups){

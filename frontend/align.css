@@ -1,0 +1,70 @@
+/* One size and corner scale for every control and frame. Loaded last.
+   40 px page actions, forms and toolbars · 36 px inside cards · 28 px inline */
+.private{--ctl:40px;--ctl-s:36px;--ctl-xs:28px;--r-ctl:12px;--r-s:10px;--r-card:22px;--r-in:16px;--pad:22px;--corner:var(--r-card)}
+
+/* Page frame: navigation, title and content share the same left and right edge */
+@media(min-width:1121px){.private .wnav,.private .workspace{width:min(95%,1560px)}}
+@media(min-width:761px) and (max-width:1120px){.private .wnav,.private .workspace{width:95%}}
+@media(min-width:761px){
+ .private .wnav{padding-left:var(--pad);padding-right:14px}
+ .private .sectionTitle{margin-inline:0;min-height:54px}
+ .private .sectionTitle .accentGlyph{border-radius:var(--r-in)}
+}
+
+@media(min-width:761px){
+/* Buttons */
+.private .btn,.private .btn:is(.primary,.danger){height:var(--ctl);border-radius:var(--r-ctl);padding-block:0;line-height:1.2;justify-content:center}
+.private .ib:not(.profileKey){width:var(--ctl-s);height:var(--ctl-s);border-radius:var(--r-s);padding:0;display:inline-grid;place-items:center;flex:none}
+.private .sectionActions>.ib:not(.profileKey){width:var(--ctl);height:var(--ctl);border-radius:var(--r-ctl)}
+.private .morning .btn,.private .moneyAdd .btn,.private .focusGo,.private .calbar .btn,.private .sectionTitle .btn{height:var(--ctl);border-radius:var(--r-ctl)}
+.private :is(.fileline,.noteActions,.inlinepad .stHead,.inlinepad .stFoot) .btn{height:var(--ctl-s);border-radius:var(--r-s);font-size:.82rem;padding-inline:13px}
+.private .focusGo{min-width:220px}
+.private :is(.weekNav,.overviewCash) .ib:not(.profileKey){width:var(--ctl-xs);height:var(--ctl-xs);border-radius:9px}
+.private .calbar .navpair .ib:not(.profileKey){width:var(--ctl);height:var(--ctl);border-radius:var(--r-ctl)}
+.private .wnav .ib:not(.profileKey){border-radius:50%}
+/* A borderless icon ends on the text edge, not on its own invisible box */
+.private :is(.cardhd,.fileline,.evrow,.debt .spread,.goalgrid .spread,.taskTop,.taskCard .spread>.row,.habitCard .stepper)>.ib.flat:last-child{margin-right:-9px}
+
+/* Month, year and week pagers */
+.private .sectionActions .pages{height:var(--ctl);border-radius:var(--r-ctl);padding:0 4px;box-sizing:border-box;align-items:center}
+.private .sectionActions .pages .ib:not(.profileKey){width:32px;height:32px;border-radius:9px}
+
+/* Segmented controls, tabs and filters */
+.private .segments{height:var(--ctl);box-sizing:border-box;border-radius:var(--r-ctl);padding:3px;align-items:stretch}
+.private .segments button,.private .calbar .segments button{height:auto;border-radius:9px;padding-block:0;display:inline-flex;align-items:center;justify-content:center}
+.private .noteList .segments{display:grid}
+.private .finNav{border-radius:var(--r-in);padding:4px;gap:4px}
+.private .finNav button{height:var(--ctl);border-radius:var(--r-ctl);padding-block:0}
+.private .switchView{height:var(--ctl)}.private .switchView button{height:var(--ctl);border-radius:var(--r-ctl);padding-block:0}
+.private .slices button{height:var(--ctl-s);border-radius:var(--r-s);padding-block:0}
+.private .docActions>*{height:var(--ctl-s)}
+
+/* Fields */
+.private #modal :is(input:not([type=checkbox],[type=radio],[type=range]),select){height:44px;box-sizing:border-box;border-radius:var(--r-ctl);padding-block:0}
+.private #modal .iconPick input,.private #modal .huePick input,.private #modal .dayPick input{height:100%}
+.private #modal textarea{border-radius:var(--r-ctl)}
+.private .focusFor select{height:44px;box-sizing:border-box;border-radius:var(--r-ctl);padding-block:0}
+.private #modal .formend{align-items:center;gap:10px}
+.private #modal .stepAdd :is(input,.ib:not(.profileKey),.btn){height:var(--ctl)}
+
+/* Frames */
+.private :is(.goalgrid,.finance,.docs) .panel,.private.finance .panel,.private .panel.growDeck,.private .panel.habitCard,.private .panel.statTile,.private .panel.boardBar,.private .panel.studyHero{border-radius:var(--r-card)}
+.private.finance .panel:not(.metrics),.private .goalgrid .panel,.private .panel.habitCard,.private .panel.statTile,.private .panel.growDeck{padding:var(--pad)}
+.private.finance .panel.metrics>.metric,.private .loanTotals .metric,.private .walletCard{border-radius:var(--r-card);padding:20px}
+.private :is(.splitbox,.tomorrow,.debt){border-radius:var(--r-in)}
+.private .cardhd{min-height:var(--ctl);margin-bottom:14px}
+.private .boardBar{padding:18px var(--pad)}
+.private .calbar{padding:var(--pad) var(--pad) 12px}.private .calfilter{padding:0 var(--pad) 16px}
+.private .fintabs{margin:var(--space) 0}
+.private .growNav{margin-bottom:var(--space)}
+.private .deckCard{padding:var(--pad)}
+.private .catRows{margin-inline:-8px}
+.private .submitTask{height:var(--ctl-s);border-radius:var(--r-ctl);padding:0 12px 0 14px}
+.private .pickDate{display:inline-flex;align-items:center;gap:7px}.private .pickDate .ico{margin-left:0}
+.private .pickDate>span{white-space:nowrap}
+.private .search input,.private .noteList .search input{height:var(--ctl);box-sizing:border-box;padding-block:0;border-radius:var(--r-ctl)}
+}
+.actionGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.actionGrid .btn:first-child{grid-column:1/-1}
+@media(min-width:761px) and (max-width:1120px){.private .wnav{padding-inline:14px}.private .wnav .brand{margin-left:4px}}
+@media(min-width:1241px) and (max-width:1440px){.private .wnav{gap:10px}.private .wnav nav button{padding-inline:clamp(7px,calc((100vw - 1241px)*.03 + 7px),12px);gap:5px;font-size:.82rem}.private .wnav nav button .ico{width:16px;height:16px}}
+@media(min-width:1121px) and (max-width:1240px){.private .wnav{padding-left:18px}}

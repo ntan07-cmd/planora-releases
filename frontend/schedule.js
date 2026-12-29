@@ -1,12 +1,14 @@
 const kinds={work:'Làm việc',study:'Học tập',exam:'Lịch thi',task:'Việc cần làm'}
 const order=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))
 const byFilter=e=>filter==='all'||filter===e.type
-const feedEvents=(from,to)=>data.feeds.flatMap(f=>f.hidden?[]:occurrencesIn(f.items,from,to).map(e=>({...e,feed:f.id,color:f.color,done:false,type:'work'})))
+const feedEvents=(from,to)=>data.feeds.flatMap(f=>f.hidden?[]:occurrencesIn(f.items,from,to).map(e=>({...e,feed:f.id,color:f.color,done:false,type:'work',label:f.name,go:'feedEvent:'+f.id+':'+f.items.findIndex(x=>x.src===e.src)+'@'+e.date})))
+// Classes and payment dates. They link to their own page instead of the event form.
+const planned=(from,to)=>[...(data.prefs.classes===false?[]:classEvents(data,from,to)),...(data.prefs.dues===false?[]:dueEvents(data,from,to))]
 // Calendar views include subscribed calendars. Work lists only contain the user's own items.
-const getEvents=(from,to)=>[...occurrencesIn(data.events,from,to).filter(byFilter),...(filter==='all'?feedEvents(from,to):[])].sort(order)
+const getEvents=(from,to)=>[...occurrencesIn(data.events,from,to).filter(byFilter),...planned(from,to).filter(byFilter),...(filter==='all'?feedEvents(from,to):[])].sort(order)
 const myWork=()=>workItems(data.events,today()).sort(order)
-const evRef=e=>e.feed?e.feed+':'+e.src:e.id+(e.origin?':'+e.date:'')
-const evAct=e=>(e.feed?'feedEvent:'+e.feed+':'+data.feeds.find(f=>f.id===e.feed).items.findIndex(x=>x.src===e.src)+'@'+e.date:'event:'+evRef(e))
+const evRef=e=>e.id+(e.origin?':'+e.date:'')
+const evAct=e=>e.go||'event:'+evRef(e),evLabel=e=>e.label?clean(e.label):kinds[e.type]
 const filtered=()=>`<div class="filters">${Object.entries({all:'Tất cả',...kinds}).map(([k,n])=>button('filter:'+k,`${k==='all'?'':`<i class="dot ${k}"></i>`}${n}`,'',filter===k?'active':'')).join('')}</div>`
 function evRow(e,showDate=false){
  let overdue=e.date<today()&&!e.done
@@ -24,7 +26,7 @@ const tintAttr=(type,color)=>`style="--marker:${color||kindTint[type]||'#788ba2'
 const dateLong=d=>dayNames[dow(d)]+', '+day(d)+' tháng '+Number(d.slice(5,7))
 function plannerChip(e,week=false){
  const when=e.time?e.time+(week?' – '+stampMinutes(periodEnd(e)):''):''
- return `<button ${e.feed?'':`draggable="true" data-ev="${evRef(e)}"`} data-do="${evAct(e)}" class="evchip ${e.done?'checked':''} ${e.feed?'fromFeed':''}" aria-label="${clean(e.name)} · ${when||'Cả ngày'}" ${tintAttr(e.type,e.color)} title="${clean(e.name)} · ${when||'Cả ngày'}${e.repeat?' · '+repeatText({...e,date:e.origin||e.date}):''}">${e.repeat?I('Repeat',11):''}<span>${clean(e.name)}</span>${when?'<time>'+when+'</time>':''}</button>`
+ return `<button ${e.go?'':`draggable="true" data-ev="${evRef(e)}"`} data-do="${evAct(e)}" class="evchip ${e.done?'checked':''} ${e.go?'fromFeed':''}" aria-label="${clean(e.name)} · ${when||'Cả ngày'}" ${tintAttr(e.type,e.color)} title="${clean(e.name)} · ${when||'Cả ngày'}${e.repeat?' · '+repeatText({...e,date:e.origin||e.date}):''}">${e.repeat?I('Repeat',11):''}<span>${clean(e.name)}</span>${when?'<time>'+when+'</time>':''}</button>`
 }
 function weekView(dates,ev){
  const slot=60,minutes=24*slot,t=today(),days=dates.map(d=>ev.filter(e=>e.date===d))
@@ -54,22 +56,23 @@ function calendar(){
  const start=isMonth?plus(first(selected),-dow(first(selected))):weekStart
  const dates=Array.from({length:isMonth?Math.ceil((dow(first(selected))+day(end(selected)))/7)*7:7},(_,i)=>plus(start,i))
  const ev=getEvents(dates[0]<selected?dates[0]:selected,dates.at(-1)>plus(selected,31)?dates.at(-1):plus(selected,31))
- const active=ev.filter(x=>x.date===selected),next=ev.filter(x=>x.date>selected&&!x.done).slice(0,3),done=active.filter(e=>e.done).length
+ const active=ev.filter(x=>x.date===selected),next=ev.filter(x=>x.date>selected&&!x.done).slice(0,3),ticks=active.filter(e=>!e.go),done=ticks.filter(e=>e.done).length
  const label=mode==='day'?dayNames[dow(selected)]+' <span>'+vnDate(selected)+'</span>':isMonth?`Tháng ${Number(selected.slice(5,7))} <span>${selected.slice(0,4)}</span>`:compactDate(start)+' – '+compactDate(dates[6])+' <span>'+dates[6].slice(0,4)+'</span>'
  const toolbar=`<div class="calbar"><div class="row"><h3>${button("gotoDate",label+I("ChevronDown",15),"","pickDate","title=\"Đến ngày cụ thể\"")}</h3><div class="row navpair">${ib('jump:-1','ChevronLeft','Trước','flat') }${ib('jump:1','ChevronRight','Sau','flat')}</div>${button('today','Hôm nay')}</div><div class="row">${button('calendars','Lịch liên kết','CalendarRange')}${tabs('mode',{month:'Tháng',week:'Tuần',day:'Ngày'},mode)}</div></div>`
  const monthgrid=`<div class="monthboard">${dayNames.map((d,i)=>`<div class="dowbar"><span>${d}</span><b>${i===6?'CN':'T'+(i+2)}</b></div>`).join('')}
  ${dates.map(d=>{
-  const items=ev.filter(x=>x.date===d)
+  // Two chips fit in a month cell, so classes give way to the user's own plans.
+  const items=ev.filter(x=>x.date===d).sort((a,b)=>Number(!!a.go&&!a.due)-Number(!!b.go&&!b.due))
   return `<div class="datecell dropday ${d===t?'toDay':''} ${d===selected?'onDay':''} ${month(d)!==month(selected)?'dim':''}" data-dropday="${d}"><button class="daynum" aria-label="Xem ngày ${vnDate(d)}${showLunar()?', âm lịch '+lunarText(d):''}" data-do="select:${d}"><b>${day(d)}</b>${showLunar()?`<em class="${/^(1\/|15$)/.test(lunarShort(d))?'full':''}">${lunarShort(d)}</em>`:''}</button>
    ${ib('slot:'+d,'Plus','Thêm lịch '+vnDate(d),'flat celladd')}<div class="dateev">${holidayTag(d)}${items.slice(0,2).map(e=>plannerChip(e)).join('')}${items.length>2?button('select:'+d,'+'+(items.length-2)+' mục','','evmore'):''}</div></div>`
  }).join('')}</div>`
  const count=mode==='day'?active.length:ev.filter(e=>dates.includes(e.date)&&(!isMonth||month(e.date)===month(selected))).length
  const agenda=`<section class="panel rightDay"><div class="dateVisual">${panorama()}<div class="spread daytitle"><div><small>${selected===t?'Hôm nay':dayNames[dow(selected)]}</small><h3>${day(selected)} tháng ${+selected.slice(5,7)}</h3>${showLunar()?`<small class="lunarLine">${I('Moon',13)} Âm lịch ${lunarText(selected,true)}${holidayOf(selected)?' · '+holidayOf(selected):''}</small>`:''}</div>${ib('event','Plus','Thêm lịch ngày này')}</div></div>
- ${active.length?`<div class="spread"><small>${active.length} hoạt động</small><small>${done}/${active.length} đã xong</small></div>${meter(done*100/active.length)}`:''}
+ ${active.length?`<div class="spread"><small>${active.length} hoạt động</small>${ticks.length?`<small>${done}/${ticks.length} đã xong</small>`:''}</div>${ticks.length?meter(done*100/ticks.length):''}`:''}
  <div class="timeline">${active.map(e=>`<div class="appointment ${e.done?'checked':''}" ${tintAttr(e.type,e.color)}><span>${I(kindIcons[e.type],15)}</span>
- <button data-do="${evAct(e)}" class="aptText"><time>${e.time?e.time+(e.until?' – '+e.until:''):'Cả ngày'}</time><b>${clean(e.name)}</b><small>${e.feed?clean(data.feeds.find(f=>f.id===e.feed).name):kinds[e.type]}${e.priority==='high'?' · Ưu tiên':''}${e.repeat?' · '+repeatText({...e,date:e.origin}):''}</small>${e.note?'<small>'+clean(e.note.slice(0,400))+'</small>':''}${stepList(e)}</button>
- ${e.feed?'':`<button class="tick" aria-label="${e.done?'Mở lại':'Hoàn thành'} ${clean(e.name)}" data-do="tick:${evRef(e)}">${e.done?I('Check',13):''}</button>`}</div>`).join('')||`<div class="aptFree">${I('CloudSun',31)}<b>Ngày trống</b>${button('event','Thêm vào lịch','Plus','textbtn')}</div>`}</div></section>`
- const upcoming=card(glyphHead('CalendarClock','Sắp tới','var(--accent)'),next.map(e=>`<button class="nextRow" data-do="${evAct(e)}" ${tintAttr(e.type,e.color)}><span>${compactDate(e.date)}</span><div><b>${clean(e.name)}</b><small>${e.time||'Cả ngày'} · ${kinds[e.type]}</small></div></button>`).join('')||'<p class="sub">Chưa có lịch tiếp theo.</p>','','nextpanel')
+ <button data-do="${evAct(e)}" class="aptText"><time>${e.time?e.time+(e.until?' – '+e.until:''):'Cả ngày'}</time><b>${clean(e.name)}</b><small>${evLabel(e)}${e.priority==='high'?' · Ưu tiên':''}${e.repeat?' · '+repeatText({...e,date:e.origin}):''}</small>${e.note?'<small>'+clean(e.note.slice(0,400))+'</small>':''}${stepList(e)}</button>
+ ${e.go?'':`<button class="tick" aria-label="${e.done?'Mở lại':'Hoàn thành'} ${clean(e.name)}" data-do="tick:${evRef(e)}">${e.done?I('Check',13):''}</button>`}</div>`).join('')||`<div class="aptFree">${I('CloudSun',31)}<b>Ngày trống</b>${button('event','Thêm vào lịch','Plus','textbtn')}</div>`}</div></section>`
+ const upcoming=card(glyphHead('CalendarClock','Sắp tới','var(--accent)'),next.map(e=>`<button class="nextRow" data-do="${evAct(e)}" ${tintAttr(e.type,e.color)}><span>${compactDate(e.date)}</span><div><b>${clean(e.name)}</b><small>${e.time||'Cả ngày'} · ${evLabel(e)}</small></div></button>`).join('')||'<p class="sub">Chưa có lịch tiếp theo.</p>','','nextpanel')
  return `<div class="planner ${wideAgenda?'wider':''}"><div class="mainCal panel">${toolbar}<div class="spread calfilter">${filtered()}<small>${count} hoạt động</small></div>
  ${mode==='month'?monthgrid:weekView(mode==='day'?[selected]:dates,ev)}
  <div class="calfoot">${I('Move',14)} Kéo để đổi lịch <span>·</span> ${isMonth?'Nhấp đúp vào ngày để thêm lịch':'Chọn khung giờ để thêm lịch'}</div></div>
@@ -80,7 +83,7 @@ function restorePlanner(old){
  if(!el)return
  let timed=getEvents(selected,selected).filter(x=>x.time)
  let target=timed[0]?clockMinutes(timed[0].time)-80:400
- el.scrollTop=old?.top??Math.max(0,target)
+ el.scrollTop=old?.top??Math.max(0,Math.floor(target/60)*60-10)
  el.scrollLeft=old?.left??Math.max(0,el.querySelector('.onDay')?.offsetLeft-180)
 }
 function snapped(e,el){return Math.max(0,Math.min(1425,Math.round((e.clientY-el.getBoundingClientRect().top)/15)*15))}

@@ -264,7 +264,7 @@ test('V4 visual contract • identical CSS, original SVG slot and no other stand
  const hash=s=>createHash('sha256').update(s).digest('hex')
  const server=read('public/index.html')
  const css=s=>s.split('<style>')[1].split('</style>')[0]
- assert.equal(hash(css(server)),'db75047f08ef39a507b4e906135771998f9a46b13d9730c6d90d5999e17e34fb')
+ assert.equal(hash(css(server)),'1ec66817b8ea024b18952448a63baa2b50f9ea3f87c6be827bfe1c8e47206af7')
  const before=read('frontend/public.js').match(/^const logo=.*$/m)[0]
  assert(server.includes(before))
 })

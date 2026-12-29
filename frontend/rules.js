@@ -159,15 +159,10 @@ function reminders(d,from,hours=48){
    add(e.id+'/'+e.date+'/'+lead,at,e.name,(e.time?leadText(lead)+' · '+e.time:'Hôm nay')+(e.time?'':lead>=1440?' · '+vnDate(e.date):'')+' · '+kinds[e.type],open)
   }
  }
+ if(prefs.classes!==false)for(const e of classEvents(d,t,plus(last,1))){const lead=prefs.lead??10;add('class/'+e.id+'/'+e.date+'/'+e.time,stampOf(e.date,e.time)-lead*6e4,e.name,leadText(lead)+' · '+e.time+' · '+e.label,e.go)}
  for(const h of d.habits||[])if(h.time&&!h.paused)for(let x=t;x<=last;x=plus(x,1))
   if(habitDue(h,x)&&(h.log[x]||0)<h.goal)add(h.id+'/'+x,stampOf(x,h.time),h.name,'Đến giờ thực hiện thói quen','nav:growth')
- for(const [kind,items] of [['bill',d.bills],['debt',d.debts]])for(const b of items)for(let x=t;x<=last;x=plus(x,1)){
-  const due=Math.min(b.due,day(end(x)))
-  if(day(x)!==due||month(x)<month(b.date))continue
-  const s=stats(d,x),row=(kind==='bill'?s.bills:s.debts).find(r=>r.id===b.id)
-  const left=kind==='bill'?row?.left:row?.required
-  if(left>0)add(b.id+'/'+x,stampOf(x,'09:00'),b.name,'Đến hạn hôm nay · '+money(left),'nav:finance')
- }
+ if(prefs.dues!==false)for(const e of dueEvents(d,t,plus(last,1),t))if(!e.done)for(const [when,text] of [[plus(e.date,-1),'Ngày mai đến hạn'],[e.date,'Hôm nay đến hạn']])add(e.id+'/'+e.date+'/'+when,stampOf(when,'09:00'),e.name,text+e.label.slice(7),e.go)
  return out.sort((a,b)=>a.at-b.at).slice(0,200)
 }
 
@@ -453,11 +448,110 @@ function weekReview(d,start,t){
   return {name:h.name,color:h.color,due,done}
  }).filter(h=>h.due)
  const focus=(d.sessions||[]).filter(range),byDay=Array.from({length:7},(_,i)=>{const x=plus(start,i);return {date:x,done:ev.filter(e=>e.date===x&&e.done).length,total:ev.filter(e=>e.date===x).length,focus:sum(focus.filter(f=>f.date===x),f=>f.minutes),spent:sum(tx.filter(o=>o.date===x&&isSpend(o)))}})
- return {start,last,done:ev.filter(e=>e.done).length,total:ev.length,open:ev.filter(e=>!e.done&&e.date<=cut),spent,before:sum(prior.filter(isSpend)),income:sum(tx.filter(x=>x.type==='income')),cats:spendByCat(d,tx).filter(c=>c.spent).sort((a,b)=>b.spent-a.spent).slice(0,4),habits,focus:sum(focus,f=>f.minutes),byDay,next:occurrencesIn(d.events,plus(last,1),plus(last,7)).filter(e=>!e.done).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),cards:(d.cards||[]).filter(c=>c.last>=start&&c.last<=last).length}
+ const moods=(d.moods||[]).filter(range)
+ return {start,last,mood:moods.length?sum(moods,m=>m.score)/moods.length:null,done:ev.filter(e=>e.done).length,total:ev.length,open:ev.filter(e=>!e.done&&e.date<=cut),spent,before:sum(prior.filter(isSpend)),income:sum(tx.filter(x=>x.type==='income')),cats:spendByCat(d,tx).filter(c=>c.spent).sort((a,b)=>b.spent-a.spent).slice(0,4),habits,focus:sum(focus,f=>f.minutes),byDay,next:occurrencesIn(d.events,plus(last,1),plus(last,7)).filter(e=>!e.done).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),cards:(d.cards||[]).filter(c=>c.last>=start&&c.last<=last).length}
+}
+
+/* Courses. Marks use the Vietnamese 10 point scale and the common 4 point conversion. */
+const gradeScale=[[8.5,'A',4],[8,'B+',3.5],[7,'B',3],[6.5,'C+',2.5],[5.5,'C',2],[5,'D+',1.5],[4,'D',1],[0,'F',0]]
+const letterOf=mark=>gradeScale.find(([min])=>mark>=min)
+const oneDecimal=n=>Math.round((n+1e-9)*10)/10
+function courseMark(c){
+ const parts=c.parts||[],known=parts.filter(p=>p.score!=null),all=sum(parts,p=>p.weight),weight=sum(known,p=>p.weight),points=sum(known,p=>p.weight*p.score)
+ const done=all>0&&weight===all,average=weight?points/weight:null,final=done?oneDecimal(average):null
+ return {all,weight,left:all-weight,done,average,final,letter:average==null?null:letterOf(done?final:oneDecimal(average))}
+}
+// Average still needed on the remaining parts. null when nothing is left, above 10 when out of reach.
+function markNeeded(c,target){
+ const parts=c.parts||[],left=sum(parts.filter(p=>p.score==null),p=>p.weight)
+ if(!left)return null
+ const need=(target*sum(parts,p=>p.weight)-sum(parts.filter(p=>p.score!=null),p=>p.weight*p.score))/left
+ return Math.max(0,Math.ceil((need-1e-9)*10)/10)
+}
+function gradeSummary(courses){
+ const rows=courses.map(c=>({c,m:courseMark(c)})).filter(x=>x.m.done&&x.c.credits),credits=sum(rows,x=>x.c.credits)
+ return {count:rows.length,credits,passed:sum(rows.filter(x=>x.m.final>=4),x=>x.c.credits),ten:credits?sum(rows,x=>x.c.credits*x.m.final)/credits:null,four:credits?sum(rows,x=>x.c.credits*x.m.letter[2])/credits:null}
+}
+// Classes and payment dates are derived for the calendar and never stored as events.
+function classEvents(d,from,to){
+ const out=[]
+ for(const c of d.courses||[]){
+  const start=from>c.date?from:c.date,last=c.until&&c.until<to?c.until:to
+  for(let x=start;x<=last;x=plus(x,1))for(const s of c.slots||[])if(s.day===dow(x))out.push({id:c.id,date:x,name:c.name,time:s.time,until:s.until,note:s.room?'Phòng '+s.room:'',type:'study',color:c.color,done:false,priority:'normal',label:s.room?'Lịch học · '+s.room:'Lịch học',go:'course:'+c.id})
+ }
+ return out
+}
+function dueEvents(d,from,to,t=today()){
+ const out=[]
+ for(let m=first(from);m<=to;m=shift(m,1)){
+  const now=month(m)===month(t),future=month(m)>month(t),s=stats(d,now?t:future?t:end(m))
+  for(const [kind,list] of [['bill',d.bills],['debt',d.debts]])for(const b of list){
+   if(month(b.date)>month(m)||kind==='bill'&&!b.repeat&&month(b.date)!==month(m))continue
+   const date=month(m)+'-'+String(Math.min(b.due,day(end(m)))).padStart(2,'0')
+   if(date<from||date>to)continue
+   const row=(kind==='bill'?s.bills:s.debts).find(r=>r.id===b.id)
+   if(kind==='debt'&&!row?.balance&&!row?.paidNow)continue
+   const left=future?(kind==='bill'?b.amount:Math.min(b.min,row.balance)):kind==='bill'?row?.left:row?.required
+   if(future&&!left)continue
+   out.push({id:b.id,date,name:b.name,time:'',until:'',note:'',type:'task',color:'#c9762f',done:!left,priority:'normal',label:left?'Đến hạn · '+money(left):'Đã trả',go:(kind==='bill'?'fintab:fixed':'fintab:debt'),due:kind})
+  }
+ }
+ return out
+}
+
+/* Journal. One entry a day with a mood from 1 to 5. */
+const moodNames=['','Rất tệ','Không vui','Bình thường','Vui','Tuyệt vời']
+function moodLinks(d,t,span=90){
+ const scores=new Map((d.moods||[]).filter(m=>m.date>plus(t,-span)&&m.date<=t).map(m=>[m.date,m.score])),out=[]
+ const compare=(id,name,hit)=>{
+  const yes=[],no=[]
+  for(const [date,score] of scores){const v=hit(date);if(v!=null)(v?yes:no).push(score)}
+  if(yes.length<4||no.length<4)return
+  const a=sum(yes,x=>x)/yes.length,b=sum(no,x=>x)/no.length
+  if(Math.abs(a-b)>=.3)out.push({id,name,yes:a,no:b,days:yes.length+no.length})
+ }
+ for(const h of d.habits||[])if(!h.paused)compare(h.id,'hoàn thành “'+h.name+'”',x=>habitDue(h,x)?(h.log[x]||0)>=h.goal:null)
+ const goal=(d.prefs||{}).daily??120,focus=new Map()
+ for(const s of d.sessions||[])focus.set(s.date,(focus.get(s.date)||0)+s.minutes)
+ if(goal&&focus.size)compare('focus','đạt mục tiêu tập trung',x=>(focus.get(x)||0)>=goal)
+ return out.sort((a,b)=>Math.abs(b.yes-b.no)-Math.abs(a.yes-a.no))
+}
+function moodStreak(d,t){
+ const days=new Set((d.moods||[]).map(m=>m.date))
+ let n=0
+ for(let x=days.has(t)?t:plus(t,-1);days.has(x);x=plus(x,-1))n++
+ return n
+}
+
+/* Yearly money report */
+const isCost=x=>isSpend(x)||x.type==='dev'
+function yearReport(d,year,t=today()){
+ const y=String(year),tx=d.transactions.filter(x=>x.date.slice(0,4)===y),before=d.transactions.filter(x=>x.date.slice(0,4)===String(year-1))
+ const months=Array.from({length:12},(_,i)=>{
+  const m=y+'-'+String(i+1).padStart(2,'0'),list=tx.filter(x=>month(x.date)===m),income=sum(list.filter(x=>x.type==='income')),spend=sum(list.filter(isCost))
+  return {month:m,income,spend,kept:income-spend,future:m>month(t)}
+ })
+ const income=sum(months,m=>m.income),spend=sum(months,m=>m.spend),lived=months.filter(m=>m.income||m.spend).length
+ const cats=categories(d).map(c=>{const list=tx.filter(x=>isSpend(x)&&catOf(x)===c.id);return {...c,spent:sum(list),byMonth:months.map(m=>sum(list.filter(x=>month(x.date)===m.month)))}}).filter(c=>c.spent)
+ const dev=tx.filter(x=>x.type==='dev')
+ if(dev.length)cats.push({id:'dev',name:'Dự án',icon:'CodeXml',color:'#8a6ccb',spent:sum(dev),byMonth:months.map(m=>sum(dev.filter(x=>month(x.date)===m.month)))})
+ cats.sort((a,b)=>b.spent-a.spent)
+ return {year,months,income,spend,kept:income-spend,rate:income?Math.round(100*(income-spend)/income):null,average:lived?spend/lived:0,cats,top:tx.filter(isCost).sort((a,b)=>b.amount-a.amount).slice(0,5),previous:{income:sum(before.filter(x=>x.type==='income')),spend:sum(before.filter(isCost))},repaid:sum(tx.filter(x=>x.type==='repay')),saved:sum(tx.filter(x=>x.type==='save')),count:tx.length}
+}
+
+/* A shared bill becomes the user's own expense plus lending rows. */
+function splitBill({name,amount,date,people,payer='',cat,wallet}){
+ const list=[...new Set(people.map(p=>p.trim()).filter(Boolean))],share=Math.floor(amount/(list.length+1))
+ if(!list.length)throw Error('Nhập ít nhất một người cùng chia.')
+ if(!share)throw Error('Số tiền quá nhỏ để chia.')
+ const base={date,...(wallet?{wallet}:{})},mine={...base,type:'expense',name,...(cat?{cat}:{})}
+ if(!payer)return [{...mine,amount:amount-share*list.length},...list.map(who=>({...base,type:'lend',name:name+' · '+who,who,amount:share}))]
+ if(!list.includes(payer))throw Error('Người trả phải có trong danh sách.')
+ return [{...base,type:'borrow',name:name+' · '+payer,who:payer,amount:share},{...mine,amount:share}]
 }
 
 /* Checks for fields introduced after the first vault format */
-const extraGroups=['habits','sessions','cards','feeds','wallets','cats']
+const extraGroups=['habits','sessions','cards','feeds','wallets','cats','courses','moods']
 function upgradeWorkspace(d){
  for(const k of extraGroups)d[k]??=[]
  d.prefs??={}
@@ -479,13 +573,17 @@ function checkExtras(field,x,ok){
   cards:()=>str(x.back,3000)&&x.back.trim()&&str(x.deck,80)&&x.deck.trim()&&isDay(x.due)&&(x.last==null||x.last===''||isDay(x.last))&&(x.gap==null||int(x.gap,0,3650))&&(x.ease==null||x.ease>=1&&x.ease<=5),
   feeds:()=>str(x.url,2000)&&hue(x.color)&&Array.isArray(x.items)&&x.items.length<=3000&&x.items.every(e=>e&&str(e.name,130)&&isDay(e.date)&&(e.time===''||isClock(e.time))&&(!e.until||isClock(e.until)&&e.until>e.time)&&str(e.note||'',2000)&&checkRepeat(e.repeat)&&days(e.skip)),
   wallets:()=>str(x.kind,20)&&hue(x.color),
-  cats:()=>hue(x.color)&&str(x.icon,40)&&int(x.limit??0,0,999999999999)
+  cats:()=>hue(x.color)&&str(x.icon,40)&&int(x.limit??0,0,999999999999),
+  courses:()=>hue(x.color)&&str(x.term,60)&&str(x.teacher,130)&&int(x.credits,0,60)&&(x.until===''||isDay(x.until)&&x.until>=x.date)&&(x.target==null||x.target>=0&&x.target<=10)&&
+   Array.isArray(x.slots)&&x.slots.length<=30&&x.slots.every(s=>s&&int(s.day,0,6)&&isClock(s.time)&&isClock(s.until)&&s.until>s.time&&str(s.room,80))&&
+   Array.isArray(x.parts)&&x.parts.length<=30&&x.parts.every(p=>p&&str(p.name,80)&&p.name.trim()&&typeof p.weight==='number'&&p.weight>0&&p.weight<=1000&&(p.score===null||typeof p.score==='number'&&p.score>=0&&p.score<=10)),
+  moods:()=>int(x.score,1,5)
  }
  ok(rules[field]?!!rules[field]():true)
 }
 function checkPrefs(p,ok){
- ok(p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).every(k=>['remind','lead','morning','lunar','holidays','focus','rest','daily','routine'].includes(k)))
- for(const k of ['remind','lunar','holidays'])ok(p[k]==null||typeof p[k]==='boolean')
+ ok(p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).every(k=>['remind','lead','morning','lunar','holidays','focus','rest','daily','routine','dues','classes'].includes(k)))
+ for(const k of ['remind','lunar','holidays','dues','classes'])ok(p[k]==null||typeof p[k]==='boolean')
  for(const [k,max] of [['lead',1440],['focus',240],['rest',120],['daily',1440]])ok(p[k]==null||Number.isInteger(p[k])&&p[k]>=0&&p[k]<=max)
  ok(p.morning==null||isClock(p.morning))
 }
