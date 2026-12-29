@@ -64,7 +64,7 @@ function windowsHome(){
  applyLook(l)
  paintTheme()
  root.innerHTML=`<main class="pl-shell"><header><div>${logo}Planora</div><div>${themeBtn()}${button('login',known?'Đăng nhập':'Bắt đầu','LockKeyhole','btn primary')}</div></header>
- ${own?`<section class="pl-art">${homeArt(l,{name:name||'bạn',moments:welcomeLook.pack?.moments||[],actions:button('login',known?'Đăng nhập':'Tạo tài khoản','ArrowRight','')+(known?'':button('demo','Xem thử với dữ liệu mẫu','Play',''))})}</section>`:activated?'':`<section class="pl-welcome ${name||l.accent||l.cover?'pl-own':''}"><div class="pl-field"></div>
+ ${own?`<section class="pl-art">${homeArt(l,{name:name||'bạn',moments:l.days||[],actions:button('login',known?'Đăng nhập':'Tạo tài khoản','ArrowRight','')+(known?'':button('demo','Xem thử với dữ liệu mẫu','Play',''))})}</section>`:activated?'':`<section class="pl-welcome ${name||l.accent||l.cover?'pl-own':''}"><div class="pl-field"></div>
  <div class="pl-copy"><h1>${name?clean(helloWord(l))+' '+clean(name):known?'Chào mừng trở lại':'Một nơi cho mọi việc của bạn'}</h1>
  <p>${l.line?clean(l.line):'Lịch, công việc, tài chính, ghi chú và thói quen. Tất cả được mã hóa và nằm trên máy của bạn.'}</p>
  <div class="pl-acts">${button('login',known?'Đăng nhập':'Tạo tài khoản','ArrowRight','pl-main')}${button('demo','Xem thử với dữ liệu mẫu','Play','pl-second')}</div></div>

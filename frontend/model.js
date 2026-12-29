@@ -105,7 +105,7 @@ async function undoLast(){
  await flushNote()
  if(c.after!==data)throw Error('Ghi chú vừa được lưu thêm. Hãy sửa trực tiếp.')
  await update(d=>Object.assign(d,structuredClone(c.before)),'Đã hoàn tác')
- lastChange=null;$('#toast .toastUndo')?.remove()
+ lastChange=null;$('#toast .toastUndo')?.remove();matchHome().catch(()=>{})
 }
 async function updateOne(key,item,msg){
  await update(d=>{let i=d[key].findIndex(x=>x.id===item.id);if(i<0)d[key].push(item);else d[key][i]=item},msg)

@@ -581,11 +581,22 @@ function splitBill({name,amount,date,people,payer='',cat,wallet}){
 /* Checks for fields introduced after the first vault format */
 /* Personal look, gift packs and special days. Shared with the server and the desktop process. */
 const sectionIds=['cal','list','goals','growth','finance','notes','docs'],homeCards={assistant:'Trợ lý AI',day:'Lịch trình',money:'Tài chính',goals:'Mục tiêu',notes:'Ghi chú gần đây',moments:'Ngày đặc biệt',growth:'Rèn luyện hôm nay',next:'Sắp tới'}
+const appStyles={classic:'Planora',desk:'Bàn làm việc',paper:'Sổ tay',bento:'Ô màu',calm:'Tĩnh lặng',board:'Bảng số liệu'}
 const homeLayouts={album:'Album ảnh',count:'Đếm ngày',study:'Góc học tập',calm:'Tối giản',letter:'Ảnh và thư tay',magazine:'Tạp chí'}
 const motions={petals:'Cánh hoa',hearts:'Trái tim',stars:'Sao đêm',snow:'Tuyết rơi',leaves:'Lá thu',bubbles:'Bong bóng'}
 const isPlain=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const shortText=(v,n)=>typeof v==='string'&&v.length<=n
 const isPicture=(v,max)=>typeof v==='string'&&v.length<=max&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)
+/* The page before sign-in is separate from the signed-in look. Gifts only change this page. */
+const homeKeys=['accent','scene','cover','name','hello','line','corner','layout','font','motion','photos','greets','lines','wishes']
+const homePart=l=>Object.fromEntries(homeKeys.filter(k=>l[k]!=null).map(k=>[k,l[k]]))
+const homeOf=p=>({layout:'album',...homePart(p.look),name:p.look.name||p.to,...(p.moments.length?{days:p.moments}:{}),...(p.letter?{letter:p.letter,from:p.from}:{})})
+function homeOk(h){
+ if(!isPlain(h))return false
+ const {days=[],...l}=h
+ return Object.keys(l).every(k=>homeKeys.includes(k)||k==='letter'||k==='from')&&lookOk(l)&&daysOk(days)
+}
+const daysOk=v=>Array.isArray(v)&&v.length<=20&&new Set(v.map(m=>m?.id)).size===v.length&&v.every(m=>momentOk(m)&&isDay(m.date)&&/^[a-f0-9]{24}$/.test(m.id)&&shortText(m.name,130)&&!!m.name.trim()&&Object.keys(m).every(k=>['id','name','date','kind','lunar','color','icon','note'].includes(k)))
 function lookOk(l){
  if(!isPlain(l))return false
  const rules={
@@ -594,6 +605,7 @@ function lookOk(l){
   name:v=>shortText(v,48),hello:v=>shortText(v,24),line:v=>shortText(v,160),from:v=>shortText(v,48),letter:v=>shortText(v,3000),
   nav:v=>Array.isArray(v)&&v.length>0&&new Set(v).size===v.length&&v.every(k=>sectionIds.includes(k)),
   cards:v=>Array.isArray(v)&&new Set(v).size===v.length&&v.every(k=>Object.hasOwn(homeCards,k)),
+  style:v=>v!=='classic'&&Object.hasOwn(appStyles,v),home:homeOk,
   layout:v=>Object.hasOwn(homeLayouts,v),font:v=>['serif','hand','round'].includes(v),motion:v=>Object.hasOwn(motions,v),
   photos:v=>Array.isArray(v)&&v.length>0&&v.length<=6&&v.every(p=>isPicture(p,260000)),
   greets:v=>isPlain(v)&&Object.keys(v).length>0&&Object.entries(v).every(([k,t])=>['am','pm','eve'].includes(k)&&shortText(t,24)&&t.trim()),
@@ -641,9 +653,7 @@ const momentEvents=(d,from,to)=>(d.moments||[]).flatMap(m=>momentDates(m,from,to
 function readPack(p){
  const bad=()=>{throw Error('Gói giao diện không đúng định dạng hoặc đã bị sửa.')}
  if(!isPlain(p)||p.planora!=='look'||p.v!==1||!Object.keys(p).every(k=>['planora','v','to','from','letter','look','moments'].includes(k)))bad()
- if(!shortText(p.to,48)||!shortText(p.from,48)||!shortText(p.letter,3000)||!lookOk(p.look)||!Array.isArray(p.moments)||p.moments.length>20)bad()
- for(const m of p.moments)if(!momentOk(m)||!isDay(m.date)||!/^[a-f0-9]{24}$/.test(m.id)||!shortText(m.name,130)||!m.name.trim()||!Object.keys(m).every(k=>['id','name','date','kind','lunar','color','icon','note'].includes(k)))bad()
- if(new Set(p.moments.map(m=>m.id)).size!==p.moments.length)bad()
+ if(!shortText(p.to,48)||!shortText(p.from,48)||!shortText(p.letter,3000)||!lookOk(p.look)||p.look.style!=null||p.look.home!=null||!daysOk(p.moments))bad()
  return p
 }
 /* Only the Planora administrator can make a gift. The private key stays with them; this public half checks the signature. */
@@ -667,15 +677,8 @@ async function openAdmin(box,pub=adminKey){
  try{await openSigned(await signPack({planora:'look',v:1,to:'',from:'',letter:'',look:{},moments:[]},key),pub)}catch{throw Error('Tệp khóa quản trị không đúng.')}
  return key
 }
-// The receiver keeps their own menu, home cards and text size unless the pack sets them.
-function mergePack(d,p){
- const keep={}
- for(const k of ['nav','cards','text'])if(d.look?.[k]&&!p.look[k])keep[k]=d.look[k]
- d.look={...keep,...p.look,from:p.from,letter:p.letter}
- d.moments??=[]
- for(const m of p.moments){const i=d.moments.findIndex(x=>x.id===m.id);if(i<0)d.moments.push(m);else d.moments[i]=m}
- return d
-}
+// Nothing inside the signed-in app changes: only the page before sign-in.
+function mergePack(d,p){d.look={...d.look,home:homeOf(p)};return d}
 const extraGroups=['habits','sessions','cards','feeds','wallets','cats','courses','moods','moments','gifts']
 function upgradeWorkspace(d){
  for(const k of extraGroups)d[k]??=[]

@@ -78,28 +78,33 @@ function dashboard(){
  const quickStatus=ai?.parse?'Câu nhập gửi tới '+clean(ai.provider):'Nhận diện trên máy'
  const l=myLook(),side=[cardOn('goals')&&`<section class="panel goalCard">${overviewGoals(gs)}</section>`,cardOn('notes')&&`<section class="panel recentCard">${recentNotes()}</section>`].filter(Boolean)
  const middle=[cardOn('day')&&`<section class="panel dayCard">${homeAgenda()}</section>`,cardOn('money')&&`<section class="panel monthCard">${overviewMoney(s,p)}</section>`,side.length&&`<div class="rightDeck">${side.join('')}</div>`].filter(Boolean)
- const art=l.layout&&homeArt(l,{name:shortName(),desc,moments:data.moments,live:true,actions:button('newtodo','Thêm việc','Plus','btn inkBtn')+button('note','Ghi chú mới','SquarePen','btn frostBtn'),tag:l.letter?button('letter','Lời nhắn','MailOpen','giftTag'):''})
- return `<div class="mainDeck">
- ${art||`<section class="meadow ${heroClass(l)} ${cardOn('assistant')?'':'wide'}" data-scene="${season}" data-bloom="${flower}" ${coverStyle(l)}>
-  ${heroClass(l)?(heroClass(l)==='covered'?'':panorama()):`${panorama()}<div class="solar"></div><canvas id="miniIsland" width="820" height="762" aria-hidden="true"></canvas>`}
-  <div class="morning"><div class="skyDate">${I('CalendarDays',16)}${dateLong(t)}, ${t.slice(0,4)}${showLunar()?`<span class="moonDate">${I('Moon',13)} ${lunarText(t)} âm lịch${holidayOf(t)?' · '+holidayOf(t):''}</span>`:''}</div>
-  <h1 class="${(helloWord(l)+shortName()).length>14?'long':''}">${clean(helloWord(l))} ${clean(shortName())}<span>.</span></h1>
-  ${l.line?`<p class="ownLine">${clean(l.line)}</p>`:''}<p>${desc}</p><div class="row">${button('newtodo','Thêm việc','Plus','btn inkBtn') }${button('note','Ghi chú mới','SquarePen','btn frostBtn')}</div></div>
-  ${l.letter?button('letter','Lời nhắn','MailOpen','isDemo giftTag'):session.demo?button('settings','Dùng thử','','isDemo'):''}
- </section>`}
- ${cardOn('assistant')?`<section class="pilot panel">
+const pilot=cardOn('assistant')?`<section class="pilot panel">
   <div class="rowHead"><div class="row">${assistantOrb()}<div><h3>Trợ lý AI</h3><small class="providerTag">${ai?clean(ai.model):'Trên máy'}</small></div></div>${ib('ai','SlidersHorizontal','Cài đặt trợ lý','viewMore')}</div>
   <div class="askWell"><textarea id="quick" ${quickBusy?'readonly':''} maxlength="5000" rows="2" placeholder="Tạo lịch, viết ghi chú, tạo thư mục và tệp, ghi thu chi…" aria-label="Yêu cầu trợ lý Planora">${clean(quickDraft)}</textarea>
   <div class="spread">${button('example','Dùng câu mẫu','Lightbulb','sampleText') }${button('quick',quickBusy?'Đang xử lý':'Thực hiện','ArrowUp','submitTask',quickBusy?'disabled':'')}</div></div>
   <div class="aiFoot">${I('ShieldCheck',14)}<span>${quickStatus} · Enter để gửi</span></div>
   ${quickFeedback?`<div class="feedback" role="status">${clean(quickFeedback)} ${quickBatch?button('quickundo','Hoàn tác','Undo2','textbtn'):''}</div>`:''}
- </section>`:''}
+ </section>`:''
+ const next=cardOn('next')&&future.length?`<section class="panel nextDeck"><div class="rowHead"><h3>${glyphHead('CalendarClock','Sắp tới','#357dc7')}</h3>${button('nav:list','Tất cả công việc','ArrowRight','seeMore')}</div>
+ <div class="comingGroup">${future.map(e=>`<button data-do="event:${evRef(e)}" ${tintAttr(e.type)}><span>${I(kindIcons[e.type],18)}</span><div><b>${clean(e.name)}</b><small>${dateLong(e.date)} · ${e.time||'Cả ngày'}</small></div>${I('ChevronRight',15)}</button>`).join('')}</div></section>`:''
+ if(styleOf()!=='classic'){
+  const box=(c,h)=>`<section class="panel ${c}">${h}</section>`
+  return styledHome(styleOf(),{desc,pilot,next,start:startCard(),figures:figures(s,gs),day:cardOn('day')?box('dayCard',homeAgenda()):'',money:cardOn('money')?box('monthCard',overviewMoney(s,p)):'',goals:cardOn('goals')?box('goalCard',overviewGoals(gs)):'',notes:cardOn('notes')?box('recentCard',recentNotes()):'',moments:cardOn('moments')?momentsCard():'',growth:cardOn('growth')?growthToday():''})
+ }
+ return `<div class="mainDeck">
+ <section class="meadow ${heroClass(l)} ${cardOn('assistant')?'':'wide'}" data-scene="${season}" data-bloom="${flower}" ${coverStyle(l)}>
+  ${heroClass(l)?(heroClass(l)==='covered'?'':panorama()):`${panorama()}<div class="solar"></div><canvas id="miniIsland" width="820" height="762" aria-hidden="true"></canvas>`}
+  <div class="morning"><div class="skyDate">${I('CalendarDays',16)}${dateLong(t)}, ${t.slice(0,4)}${showLunar()?`<span class="moonDate">${I('Moon',13)} ${lunarText(t)} âm lịch${holidayOf(t)?' · '+holidayOf(t):''}</span>`:''}</div>
+  <h1 class="${(helloWord(l)+shortName()).length>14?'long':''}">${clean(helloWord(l))} ${clean(shortName())}<span>.</span></h1>
+  ${l.line?`<p class="ownLine">${clean(l.line)}</p>`:''}<p>${desc}</p><div class="row">${button('newtodo','Thêm việc','Plus','btn inkBtn') }${button('note','Ghi chú mới','SquarePen','btn frostBtn')}</div></div>
+  ${session.demo?button('settings','Dùng thử','','isDemo'):''}
+ </section>
+ ${pilot}
  ${startCard()}
  ${middle.length?`<div class="midDeck n${middle.length}">${middle.join('')}</div>`:''}
  ${cardOn('moments')?momentsCard():''}
  ${cardOn('growth')?growthToday():''}
- ${cardOn('next')&&future.length?`<section class="panel nextDeck"><div class="rowHead"><h3>${glyphHead('CalendarClock','Sắp tới','#357dc7')}</h3>${button('nav:list','Tất cả công việc','ArrowRight','seeMore')}</div>
- <div class="comingGroup">${future.map(e=>`<button data-do="event:${evRef(e)}" ${tintAttr(e.type)}><span>${I(kindIcons[e.type],18)}</span><div><b>${clean(e.name)}</b><small>${dateLong(e.date)} · ${e.time||'Cả ngày'}</small></div>${I('ChevronRight',15)}</button>`).join('')}</div></section>`:''}
+ ${next}
  </div>`
 }
 

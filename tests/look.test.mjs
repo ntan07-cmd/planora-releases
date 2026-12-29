@@ -5,7 +5,7 @@ import {packPath,readGift} from '../desktop/gift.mjs'
 import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {Vault} from '../server/vault.mjs'
-import {signPack,openSigned,openAdmin,learnedCats,merchant,monthlyHabits,statementColumns,lookOk,safeTone,momentDates,momentFacts,readPack,mergePack,lunarOf,emptyData,sample,reminders,today} from '../server/shared.mjs'
+import {signPack,openSigned,openAdmin,learnedCats,merchant,monthlyHabits,statementColumns,lookOk,safeTone,momentDates,momentFacts,readPack,mergePack,homeOf,appStyles,lunarOf,emptyData,sample,reminders,today} from '../server/shared.mjs'
 import {validate,applyDelta} from '../server/validation.mjs'
 import {readWelcome} from '../desktop/profile.mjs'
 const id=n=>String(n).padStart(24,'a'),pic='data:image/jpeg;base64,/9j/4AAQ'
@@ -40,14 +40,16 @@ test('Special days remind the day before and the same morning, unless switched o
  assert.deepEqual(list.map(x=>x.body),['Ngày mai · 6 năm','Hôm nay · 6 năm']);assert.equal(list[0].open,'moment:'+id(1))
  d.prefs.moments=false;assert.equal(reminders(d,from).length,0)
 })
-test('A gift pack is strict, keeps the receiver data and layout, and can be updated',()=>{
+test('A gift pack is strict and only sets the page before sign-in',()=>{
  assert.doesNotThrow(()=>readPack(pack()))
  for(const bad of [{v:2},{html:'<script>'},{moments:[{...moment('2020-05-04'),run:'x'}]},{moments:[moment('2020-13-04')]},{moments:[moment('2020-05-04'),moment('2020-05-04')]},{moments:[moment('2020-05-04',{icon:'x'.repeat(40)})]},{look:{cover:'javascript:1'}},{letter:'a'.repeat(3001)}])
   assert.throws(()=>readPack(pack(bad)),/không đúng định dạng/)
- const d=sample();d.look={nav:['finance'],text:'large',cover:pic,scene:'cover'}
- const events=structuredClone(d.events);mergePack(d,pack());validate(d)
- assert.deepEqual(d.events,events);assert.deepEqual(d.look,{nav:['finance'],text:'large',accent:'#cf4d7c',hello:'Thương',from:'An',letter:'Chúc mừng'})
- const count=d.moments.length;mergePack(d,pack({moments:[moment('2021-05-04')]}));assert.equal(d.moments.length,count);assert.equal(d.moments.at(-1).date,'2021-05-04')
+ for(const look of [{style:'desk'},{home:{}}])assert.throws(()=>readPack(pack({look})),/không đúng định dạng/)
+ const d=sample();d.look={nav:['finance'],text:'large',cover:pic,scene:'cover',style:'paper'}
+ const before=structuredClone(d);mergePack(d,pack());validate(d)
+ const {home,...inside}=d.look;assert.deepEqual(inside,before.look);assert.deepEqual({...d,look:0},{...before,look:0})
+ assert.equal(home.layout,'album');assert.equal(home.name,'Lan');assert.equal(home.hello,'Thương');assert.equal(home.letter,'Chúc mừng');assert.equal(home.days.length,1)
+ mergePack(d,pack({look:{layout:'count'},moments:[]}));assert.equal(d.look.home.layout,'count');assert.equal(d.look.home.days,undefined)
 })
 test('Looks and gifts are stored like other data, and older vaults open without them',()=>{
  const old=sample();for(const k of ['look','moments','gifts'])delete old[k]
@@ -59,7 +61,8 @@ test('Looks and gifts are stored like other data, and older vaults open without 
 })
 test('The screen before sign-in only reads checked data and never the letter',()=>{
  assert.deepEqual(readWelcome({show:{name:'Lan'},pack:pack()}).show,{name:'Lan'});assert.equal(readWelcome({show:null}).pack,null)
- for(const bad of [null,{show:{letter:'riêng tư'}},{show:{cover:'x'}},{pack:{}},{other:1}])assert.throws(()=>readWelcome(bad))
+ const {letter,from,...show}=homeOf(readPack(pack()));assert.equal(readWelcome({show}).show.days.length,1)
+ for(const bad of [null,{show:{letter:'riêng tư'}},{show:{style:'desk'}},{show:{days:[{name:'x'}]}},{show:{cover:'x'}},{pack:{}},{other:1}])assert.throws(()=>readWelcome(bad))
 })
 test('Every part of the workspace survives a close, a reopen and a backup',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'planora-look-')),copy=mkdtempSync(join(tmpdir(),'planora-copy-'))
@@ -109,4 +112,10 @@ test('Bank lines from the same shop share a name, a category and a monthly sugge
  const list=monthlyHabits(d,'2026-03-20');assert.deepEqual(list.map(x=>[x.key,x.amount,x.due,x.count]),[['netflix',260000,10,3]])
  d.prefs.notBills=['netflix'];validate(d);assert.equal(monthlyHabits(d,'2026-03-20').length,0);delete d.prefs.notBills;assert.equal(monthlyHabits(d,'2026-05-20').length,0,'stopped two months ago')
  d.prefs.banks=[{head:'ngay|so tien',wallet:'0'.repeat(20)+'aa01',cols:[0,1,-1,-1,2]}];validate(d);d.prefs.banks[0].cols[0]=900;assert.throws(()=>validate(d))
+})
+test('Six styles are offered, and only known ones are stored',()=>{
+ assert.equal(Object.keys(appStyles).length,6)
+ for(const style of Object.keys(appStyles))assert.equal(lookOk({style}),style!=='classic')
+ for(const bad of [{style:'x'},{style:'constructor'},{style:1},{home:{nav:['finance']}},{home:{style:'desk'}},{home:{home:{}}}])assert.equal(lookOk(bad),false)
+ const d=sample();d.look={style:'bento'};validate(d)
 })

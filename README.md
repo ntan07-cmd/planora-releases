@@ -23,6 +23,10 @@ Planora 7.0.0 chưa có chứng thư nhà phát hành Windows và chưa qua Appl
 
 ## Có gì mới trong 7.0.0
 
+**Sáu phong cách**
+- Vào **Cài đặt → Phong cách** để chọn: Planora, Bàn làm việc, Sổ tay, Ô màu, Tĩnh lặng, Bảng số liệu. Mỗi phong cách có vị trí thanh mục, kiểu chữ, khung và cách xếp Tổng quan riêng, áp dụng cho mọi mục và cả chế độ tối.
+- Màu, góc khung, cỡ chữ và ảnh bìa trong **Giao diện** vẫn chỉnh được trên từng phong cách.
+
 **Đồng bộ qua tài khoản Google của bạn**
 - Đăng nhập cùng một tài khoản Google trên Mac và Windows. Lịch, ghi chú, tiền bạc và tệp tự khớp nhau. Mất mạng vẫn dùng bình thường, có mạng thì đồng bộ tiếp.
 - Dữ liệu được mã hóa trước khi rời máy. Máy khác cần thêm mật khẩu Planora để mở. Xem [Quyền riêng tư](PRIVACY.md).

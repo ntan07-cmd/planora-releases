@@ -48,7 +48,7 @@ function takeSync(r){
  if(!r.data)return
  data=upgradeWorkspace(r.data);lastChange=null;$('#toast .toastUndo')?.remove()
  if(JSON.stringify(financialInput(data))!==lastInput)invalidateAI()
- render()
+ render();matchHome().catch(()=>{})
 }
 addEventListener('focus',()=>{if(syncInfo?.on&&Date.now()-(syncInfo.last||0)>6e4)syncSoon(800)})
 const clashKinds={events:'Lịch',goals:'Mục tiêu',transactions:'Giao dịch',bills:'Chi phí',debts:'Khoản nợ',notes:'Ghi chú',docs:'Tệp',folders:'Thư mục',habits:'Thói quen',sessions:'Tập trung',wallets:'Ví',cats:'Danh mục',courses:'Môn học',moods:'Nhật ký',moments:'Ngày đặc biệt',gifts:'Giao diện'}

@@ -1,4 +1,4 @@
-/* Personal home pages. One layout renders everywhere: the overview, the editor preview and the screen before sign-in. */
+/* Personal home pages, shown before sign-in. The editor preview uses the same drawing. */
 const partOfDay=(h=+vnClock.format(new Date()).slice(0,2))=>h<11?'am':h<18?'pm':'eve'
 const greetNow=l=>l.greets?.[partOfDay()]||l.hello||'Chào'
 const wishNow=(l,t=today())=>l.wishes?.find(w=>w.day===t.slice(5)||w.day==='02-29'&&t.slice(5)==='02-28'&&new Date(t.slice(0,4),1,29).getMonth()!==1)?.text||''
@@ -18,23 +18,21 @@ function homeCount(moments){
  const {m,f}=pick,since=m.kind==='since'&&m.date<=t,[n,u]=since?[f.passed.toLocaleString('vi-VN'),'ngày']:f.left===0?['♥','hôm nay']:[f.left.toLocaleString('vi-VN'),'ngày nữa']
  return `<div class="haCount"><span>${I(m.icon,22)}</span><strong>${n}</strong><b>${u}</b><small>${clean(m.name)}${since?' · từ '+vnDate(m.date):''}</small></div>`
 }
-function homePlan(){
- const t=today(),rows=[]
- for(let i=0;i<14&&rows.length<4;i++)for(const e of allOn(plus(t,i)))if(!e.done&&rows.length<4&&(e.type==='exam'||e.type==='study'||i<2))rows.push(`<div><time>${i===0?'Hôm nay':i===1?'Ngày mai':compactDate(plus(t,i))}</time><b>${clean(e.name)}</b><small>${e.time||'Cả ngày'}</small></div>`)
- const spent=sum(data.sessions.filter(s=>s.date===t),s=>s.minutes)
- return `<div class="haPlan"><h4>Việc học sắp tới</h4>${rows.join('')||'<p>Chưa có lịch nào. Nghỉ ngơi một chút nhé.</p>'}<div class="haFoot">${I('Clock',15)}<span>Đã tập trung ${minutesText(spent)} hôm nay</span></div></div>`
+function homePlan(moments){
+ const t=today(),rows=moments.map(m=>({m,f:momentFacts(m,t)})).filter(x=>x.f.left!=null).sort((a,b)=>a.f.left-b.f.left).slice(0,4)
+ return rows.length?`<div class="haPlan"><h4>Các mốc sắp tới</h4>${rows.map(({m,f})=>`<div><b>${clean(m.name)}</b><small>${vnDate(f.next.date)}</small><strong>${f.left===0?'Hôm nay':'Còn '+f.left+' ngày'}</strong></div>`).join('')}</div>`:''
 }
-/* o: name, desc, actions, moments, live (real data may be shown), tag */
+/* o: name, actions, moments. Shown before sign-in, so it never reads the vault. */
 function homeArt(l,o){
  const photos=homePhotos(l),k=l.layout,t=today(),wish=wishNow(l,t),line=wish||lineNow(l,t),many=photos.length>1
  const scene=photos.length?photos.map((p,i)=>`<img src="${p}" alt="" class="${i?'':'on'}" draggable="false">`).join(''):`<div class="haScene">${panorama()}</div>`
  const day=dayNames[dow(t)]+', '+vnDate(t)
- const side=k==='count'?homeCount(o.moments||[]):k==='study'&&o.live?homePlan():k==='letter'?`<div class="haStack">${(photos.length?photos.slice(0,4):[]).map((p,i)=>`<figure style="--i:${i}"><img src="${p}" alt="" draggable="false"></figure>`).join('')}</div>`:''
+ const side=k==='count'?homeCount(o.moments||[]):k==='study'?homePlan(o.moments||[]):k==='letter'?`<div class="haStack">${(photos.length?photos.slice(0,4):[]).map((p,i)=>`<figure style="--i:${i}"><img src="${p}" alt="" draggable="false"></figure>`).join('')}</div>`:''
  return `<div class="homeArt ${k==='letter'?'post':k} ${photos.length?'withPhoto':'noPhoto'} ${wish?'feast':''}" data-font="${l.font||''}" ${l.accent?`style="--tone:${safeTone(l.accent)}"`:''}>
  ${k==='letter'?'':`<div class="haPhotos ${many?'haSlides':''}" aria-hidden="true">${scene}</div>`}${motionLayer(wish?'hearts':l.motion)}
- <div class="haText">${k==='calm'?`<div class="haClock">${vnClock.format(new Date()).slice(0,5)}</div>`:''}<small class="haDay">${day}${o.live&&showLunar()?' · '+lunarText(t)+' âm lịch':''}</small>
- <h1 class="${(greetNow(l)+o.name).length>16?'long':''}">${clean(greetNow(l))} ${clean(o.name)}<span>.</span></h1>${line?`<p class="haLine">${clean(line)}</p>`:''}${o.desc?`<p class="haDesc">${o.desc}</p>`:''}${o.actions?`<div class="row haActs">${o.actions}</div>`:''}</div>
- ${side}${many&&k!=='letter'?`<div class="haDots" aria-hidden="true">${photos.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}${o.tag||''}</div>`
+ <div class="haText">${k==='calm'?`<div class="haClock">${vnClock.format(new Date()).slice(0,5)}</div>`:''}<small class="haDay">${day} · ${lunarText(t)} âm lịch</small>
+ <h1 class="${(greetNow(l)+o.name).length>16?'long':''}">${clean(greetNow(l))} ${clean(o.name)}<span>.</span></h1>${line?`<p class="haLine">${clean(line)}</p>`:''}${o.actions?`<div class="row haActs">${o.actions}</div>`:''}</div>
+ ${side}${many&&k!=='letter'?`<div class="haDots" aria-hidden="true">${photos.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</div>`
 }
 setInterval(()=>{
  if(document.hidden||quiet)return
@@ -51,14 +49,14 @@ const isAdmin=()=>adminOk(data?.prefs?.admin)
 const wishDay=d=>d.slice(3)+'/'+d.slice(0,2)
 function homeEditor(l){
  const photos=l.photos||[]
- return card(glyphHead('LayoutDashboard','Trang chủ riêng','#8055ce'),
- `<div class="field"><span>Bố cục</span><div class="layoutPick">${[['','Mặc định'],...Object.entries(homeLayouts)].map(([k,n])=>`<button data-do="lookSet:layout:${k}" class="${(l.layout||'')===k?'on':''}" aria-pressed="${(l.layout||'')===k}"><i class="mini ${k||'base'}" aria-hidden="true"><u></u><u></u><u></u></i>${n}</button>`).join('')}</div></div>
- ${l.layout==='count'&&!(giftDraft?giftDraft.moments:data.moments).length?'<p class="warning">Bố cục này cần một ngày để đếm. '+(giftDraft?'Chọn ngày ở phần Người nhận.':'Thêm ngày đặc biệt ở Tổng quan.')+'</p>':''}
- ${l.layout?`<div class="field"><span>Ảnh (${photos.length}/6)</span><div class="photoRow">${photos.map((p,i)=>`<figure><img src="${p}" alt="Ảnh ${i+1}">${ib('photoDrop:'+i,'X','Bỏ ảnh '+(i+1),'flat')}</figure>`).join('')}${photos.length<6?button('photoAdd','Thêm ảnh','Plus','photoAdd'):''}</div><small>Nhiều ảnh sẽ tự đổi. Chưa có ảnh thì dùng khung cảnh núi.</small></div>
+ return card(glyphHead('LayoutDashboard','Trang chủ','#8055ce'),
+ `<div class="field"><span>Bố cục</span><div class="layoutPick">${Object.entries(homeLayouts).map(([k,n])=>`<button data-do="lookSet:layout:${k}" class="${(l.layout||'')===k?'on':''}" aria-pressed="${(l.layout||'')===k}"><i class="mini ${k||'base'}" aria-hidden="true"><u></u><u></u><u></u></i>${n}</button>`).join('')}</div></div>
+ ${['count','study'].includes(l.layout)&&!giftDraft.moments.length?'<p class="warning">Bố cục này hiện ngày đặc biệt. Chọn ngày ở phần Người nhận.</p>':''}
+ <div class="field"><span>Ảnh (${photos.length}/6)</span><div class="photoRow">${photos.map((p,i)=>`<figure><img src="${p}" alt="Ảnh ${i+1}">${ib('photoDrop:'+i,'X','Bỏ ảnh '+(i+1),'flat')}</figure>`).join('')}${photos.length<6?button('photoAdd','Thêm ảnh','Plus','photoAdd'):''}</div><small>Nhiều ảnh sẽ tự đổi. Chưa có ảnh thì dùng khung cảnh núi.</small></div>
  <div class="lookPair"><div class="field"><span>Chữ tiêu đề</span>${choice('font',[['','Gọn'],['serif','Trang nhã'],['hand','Viết tay'],['round','Tròn']],l.font)}</div><label>Chuyển động<select data-home="motion">${Object.entries({'':'Không có',...motions}).map(([k,n])=>`<option value="${k}" ${k===(l.motion||'')?'selected':''}>${n}</option>`).join('')}</select></label></div>
  <div class="field"><span>Lời chào theo buổi</span><div class="three">${[['am','Sáng','Chào buổi sáng'],['pm','Chiều','Chiều vui nhé'],['eve','Tối','Tối an lành']].map(([k,n,p])=>`<input data-home="greet:${k}" maxlength="24" aria-label="Lời chào buổi ${n.toLowerCase()}" value="${clean(l.greets?.[k]||'')}" placeholder="${p}">`).join('')}</div></div>
  <label>Câu nhắn mỗi ngày<textarea data-home="lines" rows="4" placeholder="Mỗi dòng là một câu, mỗi ngày hiện một câu. Tối đa 31 câu.">${clean((l.lines||[]).join('\n'))}</textarea></label>
- <div class="field"><span>Lời chúc đúng ngày</span>${(l.wishes||[]).map((w,i)=>`<div class="wishRow"><b>${wishDay(w.day)}</b><span>${clean(w.text)}</span>${ib('wishDrop:'+i,'X','Bỏ lời chúc','flat')}</div>`).join('')}${(l.wishes?.length||0)<12?button('wishAdd','Thêm ngày và lời chúc','Cake'):''}<small>Đến ngày đó, lời chúc thay cho câu nhắn và trái tim bay khắp trang chủ.</small></div>`:'<p class="sideNote">Chọn một bố cục để thêm album ảnh, câu nhắn mỗi ngày và lời chúc.</p>'}`)
+ <div class="field"><span>Lời chúc đúng ngày</span>${(l.wishes||[]).map((w,i)=>`<div class="wishRow"><b>${wishDay(w.day)}</b><span>${clean(w.text)}</span>${ib('wishDrop:'+i,'X','Bỏ lời chúc','flat')}</div>`).join('')}${(l.wishes?.length||0)<12?button('wishAdd','Thêm ngày và lời chúc','Cake'):''}<small>Đến ngày đó, lời chúc thay cho câu nhắn và trái tim bay khắp trang chủ.</small></div>`)
 }
 document.addEventListener('input',e=>{
  const key=e.target.dataset?.home;if(!session||view!=='look'||!key)return

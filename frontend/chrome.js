@@ -39,7 +39,7 @@ function chromeHeader(){
 }
 function accentNav(){
  const btn=$('.wnav nav .active')
- if(!btn)return
+ if(!btn||document.body.dataset.style)return
  const rect=btn.getBoundingClientRect()
  if(lastSection&&lastSection!==view&&lastIndicator&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&innerWidth>800){
   const dx=lastIndicator.left-rect.left
@@ -65,7 +65,7 @@ function togglePop(key,b){
  const line=(action,icon,title,sub='',cl='')=>button(action,`<span>${title}${sub?'<small>'+sub+'</small>':''}</span>${I('ChevronRight',15)}`,icon,'popLine '+cl)
  if(key==='create')box.innerHTML=`<h3>Tạo nhanh</h3><div class="newGrid">${launchKinds.map(([k,n,i,c])=>button(k,circleIcon(i,c)+n,'','newTile')).join('')}</div>`
  if(key==='profile')box.innerHTML=`<div class="accountInfo">${circleIcon('UserRound','var(--green)',22)}<div><b>Minh An</b><small>${session.demo?'Bản dùng thử · Dữ liệu mẫu':'Không gian cá nhân'}</small></div></div>
-  ${line('look','Palette','Giao diện')}${line('settings','Settings2','Cài đặt') }${line('ai','Sparkles','Cấu hình trợ lý AI')}
+  ${line('look','Palette','Giao diện')}${myLetter()?line('letter','MailOpen','Lời nhắn của bạn'):''}${line('settings','Settings2','Cài đặt') }${line('ai','Sparkles','Cấu hình trợ lý AI')}
   ${line('prefs','BellRing','Nhắc việc và lịch')}${line('guide','BookOpen','Hướng dẫn nhanh')}
   ${cloudAPI()?line('sync','Cloud','Đồng bộ',syncLine()):''}${!session.demo?line('export','Database','Sao lưu kèm tệp'):''}
   <hr>${line('leave','LogOut',session.demo?'Thoát bản dùng thử':'Đăng xuất','','danger')}`
@@ -79,6 +79,7 @@ function togglePop(key,b){
  const r=b.getBoundingClientRect(),p=$('.wnav').getBoundingClientRect()
  box.style.right=Math.min(Math.max(0,p.width-box.offsetWidth),Math.max(0,p.right-r.right-14))+'px'
  if(innerWidth<=760)box.style.right='0'
+ if(document.body.dataset.style&&innerWidth>=880)Object.assign(box.style,{position:'fixed',right:'auto',top:Math.max(10,Math.min(r.bottom+9,innerHeight-box.offsetHeight-10,r.bottom>innerHeight/2?r.top-box.offsetHeight-9:1/0))+'px',left:Math.max(10,Math.min(innerWidth-box.offsetWidth-10,r.left<innerWidth/2?r.left:r.right-box.offsetWidth))+'px'})
  box.querySelector('button')?.focus({preventScroll:true})
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menuTrigger,.flyout'))hidePop()})
@@ -125,7 +126,8 @@ function sectionHeading(){
 function settings(){
  const demo=session.demo
  dialog('Cài đặt',`<div class="profileLine">${circleIcon('UserRound','var(--green)',24)}<div><b>Minh An</b><small>${demo?'Đang dùng thử · Dữ liệu mẫu sẽ được xóa khi thoát':'Dữ liệu mã hóa trong trình duyệt này'}</small></div></div>
- <section class="configGroup"><h3>Giao diện</h3><div class="spread"><div class="row">${I(night?'Moon':'Sun')} Chế độ ${night?'tối':'sáng'}</div>${button('appearance',night?'Dùng giao diện sáng':'Dùng giao diện tối',night?'Sun':'Moon')}</div>${button('look',`<span>Màu, ảnh và cách sắp xếp<small>Theo ý bạn</small></span>${I('ChevronRight',16)}`,'Palette','popLine')}</section>
+ <section class="configGroup"><h3>Phong cách</h3>${stylePicker(styleOf(),k=>'style:'+k)}</section>
+ <section class="configGroup"><h3>Màu sắc</h3><div class="spread"><div class="row">${I(night?'Moon':'Sun')} Chế độ ${night?'tối':'sáng'}</div>${button('appearance',night?'Dùng giao diện sáng':'Dùng giao diện tối',night?'Sun':'Moon')}</div>${button('look',`<span>Giao diện<small>Màu, ảnh, lời chào và thứ tự mục</small></span>${I('ChevronRight',16)}`,'Palette','popLine')}</section>
  <section class="configGroup"><h3>Nhắc việc & lịch</h3>
  ${button('prefs',`<span>Nhắc việc và ngày âm<small>${data.prefs.remind===false?'Đang tắt nhắc việc':'Nhắc trước '+(data.prefs.lead??10)+' phút · '+(showLunar()?'Hiện ngày âm':'Ẩn ngày âm')}</small></span>${I('ChevronRight',16)}`,'BellRing','popLine')}
  ${button('calendars',`<span>Lịch liên kết<small>${data.feeds.length?data.feeds.length+' lịch đang theo dõi':'Google, Outlook, Apple và tệp .ics'}</small></span>${I('ChevronRight',16)}`,'CalendarRange','popLine')}</section>
