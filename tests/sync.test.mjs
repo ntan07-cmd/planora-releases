@@ -51,11 +51,14 @@ function fakeGoogle(){
   await new Promise(r=>request(back.href+'?'+new URLSearchParams(state.deny?{state:q.get('state'),error:'access_denied'}:{state:q.get('state'),code:state.code}),x=>{x.resume();x.on('end',r)}).end())}
  return {files,state,fetcher,open}
 }
+const machines=new WeakMap()
 async function machine(t,g,dir=mkdtempSync(join(tmpdir(),'planora-sync-')),now=()=>Date.now()){
  const app=createApp({dir,fetcher:g.fetcher,clock:now,pause:async()=>{},google:{id:'123-abc.apps.googleusercontent.com',secret:'mau'},device:{secret:'may',defaultUsername:'Planora',open:g.open,snapshot:async()=>{},protect:b=>Buffer.from(b),unprotect:b=>Buffer.from(b),verify:async()=>true}})
  app.listen(0,'127.0.0.1');await once(app,'listening')
  let closed=false;const close=async()=>{if(closed)return;closed=true;app.close();app.closeAllConnections();await once(app,'close').catch(()=>{})}
- t.after(async()=>{await close();rmSync(dir,{recursive:true,force:true})})
+ // Two machines may share a folder. Windows only deletes it after every one of them has closed.
+ if(!machines.has(t)){const all=[];machines.set(t,all);t.after(async()=>{for(const m of all)await m.close();for(const m of all)rmSync(m.dir,{recursive:true,force:true})})}
+ machines.get(t).push({dir,close})
  const m={dir,close,token:'',rev:0,data:null}
  const send=(path,body,bin)=>new Promise((ok,fail)=>{const host='127.0.0.1:'+app.address().port,b=body===undefined?null:Buffer.isBuffer(body)?body:Buffer.from(JSON.stringify(body))
   const r=request({host:'127.0.0.1',port:app.address().port,path:'/api/'+path,method:b?'POST':'GET',headers:{'x-planora-app':'may','x-nt-client':'5',origin:'http://'+host,...(m.token?{authorization:'Bearer '+m.token}:{}),...(b?{'content-type':Buffer.isBuffer(body)?'application/octet-stream':'application/json','content-length':b.length}:{})}},x=>{const p=[];x.on('data',c=>p.push(c));x.on('end',()=>{const all=Buffer.concat(p);if(x.statusCode>=400)return fail(Error(JSON.parse(all).error));ok(bin?all:JSON.parse(all))})});r.on('error',fail);r.end(b)})
