@@ -33,6 +33,7 @@ async function lockDesktop(){
  modal.close();root.replaceChildren()
  location.reload()
 }
+desk.onGift?.(()=>takeGift().catch(error))
 desk.onLock(()=>lockDesktop().catch(error))
 desk.onSave(async()=>{
  try{
@@ -67,7 +68,7 @@ function windowsHome(){
  <div class="pl-copy">${welcomeLook?.pack?`<span class="pl-gift">${I('Gift',16)}${welcomeLook.pack.from?'Quà từ '+clean(welcomeLook.pack.from):'Giao diện dành riêng cho bạn'}</span>`:''}<h1>${name?clean(helloWord(l))+' '+clean(name):known?'Chào mừng trở lại':'Một nơi cho mọi việc của bạn'}</h1>
  <p>${l.line?clean(l.line):'Lịch, công việc, tài chính, ghi chú và thói quen. Tất cả được mã hóa và nằm trên máy của bạn.'}</p>
  <div class="pl-acts">${button('login',known?'Đăng nhập':'Tạo tài khoản','ArrowRight','pl-main')}${button('demo','Xem thử với dữ liệu mẫu','Play','pl-second')}</div>
- <button class="pl-tip" data-do="packOpen">${I('Gift',14)} Có tệp .planora được tặng? Kéo vào đây hoặc bấm để chọn</button></div>
+ <button class="pl-tip" data-do="packOpen">${I('Gift',14)} Được tặng giao diện? Bấm đúp tệp .planora, hoặc chọn tại đây</button></div>
  ${l.scene==='cover'&&l.cover?`<div class="pl-cover" ${coverStyle(l)}></div>`:`<div class="pl-tiles" aria-hidden="true">${[['CalendarDays','#316ad2','Lịch có ngày âm','Lặp lại, nhắc việc, lịch Google'],['Wallet','#0b795f','Tiền bạc rõ ràng','Danh mục, ví, vay mượn'],['Flame','#c4532f','Giữ nhịp mỗi ngày','Thói quen và giờ tập trung'],['GalleryHorizontalEnd','#7a68c9','Nhớ lâu hơn','Thẻ ôn lặp lại ngắt quãng'],['NotebookPen','#a86017','Ghi chú liên kết','Mẫu, sơ đồ, tệp đính kèm'],['Sparkles','#12788f','Ghi bằng một câu','“Mai họp nhóm lúc 9h”']].map(([i,c,t,p])=>`<div style="--hue:${c}"><span>${I(i,20)}</span><b>${t}</b><small>${p}</small></div>`).join('')}</div>`}
  </section>`}</main>`
  syncHome()
@@ -95,4 +96,5 @@ async function bootPlanora(){
  known=await backend.status().catch(()=>false)
  if(activated)islandProfile=await desk.profile?.()
  homepage()
+ await takeGift()
 }

@@ -9,6 +9,7 @@ import {channelInfo,paths} from './channels.mjs'
 import {release,devBuilds} from './releases.mjs'
 import {join} from 'node:path'
 import {readProfile,readWelcome} from './profile.mjs'
+import {packPath,readGift} from './gift.mjs'
 import {mkdirSync,existsSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 import {randomUUID,randomBytes} from 'node:crypto'
 import {execFile} from 'node:child_process'
@@ -40,6 +41,8 @@ const alerts=createAlerts({notify({title,body,open}){
  n.on('close',()=>shown.delete(n))
  n.show()
 }})
+let gift=null
+function offer(path){if(!path)return;gift=readGift(path);show();live()?.send('planora:gift')}
 function capture(){show();live()?.send('planora:capture')}
 function show(){
  if(!live())return
@@ -263,6 +266,7 @@ async function boot(){
   writeFileSync(lookPath,JSON.stringify(next),{mode:0o600})
   return next
  })
+ guard('gift',()=>{const text=gift;gift=null;return text})
  guard('lock',()=>{alerts.lock();server.lock();return true})
  guard('alerts',list=>alerts.set(list))
  const optionPath=join(dir,'desktop.json')
@@ -302,7 +306,7 @@ async function boot(){
  if(!live())return
  writeFileSync(marker,'ok',{mode:0o600})
  const quietStart=win?process.argv.includes('--hidden'):app.getLoginItemSettings().wasOpenedAtLogin
- if(!quietStart)show()
+ if(!quietStart||gift!==null)show()
  const daily=()=>store.daily().catch(()=>{})
  daily()
  setInterval(daily,3600000).unref()
@@ -313,7 +317,9 @@ async function boot(){
 if(!app.requestSingleInstanceLock())app.quit()
 else{
  protocol.registerSchemesAsPrivileged([{scheme:'planora-home',privileges:{standard:true,secure:true}}])
- app.on('second-instance',show)
+ if(win)offer(packPath(process.argv))
+ app.on('open-file',(e,path)=>{e.preventDefault();offer(path)})
+ app.on('second-instance',(_e,argv,cwd)=>{show();offer(packPath(argv,cwd))})
  app.on('activate',show)
  app.on('before-quit',event=>{if(updating&&!exit){event.preventDefault();return}exit=true;alerts.stop();globalShortcut.unregisterAll();server?.lock();server?.close()})
  app.whenReady().then(boot).catch(e=>{if(!exit)onError(e);exit=true;app.quit()})

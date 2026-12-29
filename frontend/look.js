@@ -1,7 +1,7 @@
 /* Personal look, gift packs for other people, special days and the first steps */
 let lookTab='mine',lookDraft=null,giftDraft=null
 const momentIcons=['Heart','Cake','Star','Plane','Trophy','GraduationCap','House','Gift','PartyPopper']
-const lookOps=new Set('look lookTab lookSet lookNav lookMove lookCard lookPick lookClear lookSave lookReset lookDrop gift giftOpen giftSave giftMoment giftSend packOpen letter moments moment guide startPick startDone'.split(' '))
+const lookOps=new Set('look lookTab lookSet lookNav lookMove lookCard lookPick lookClear lookSave lookReset lookDrop gift giftOpen giftSave giftMoment giftSend packOpen letter giftUndo moments moment guide startPick startDone'.split(' '))
 const lookPage=()=>['Giao diện','Palette']
 const myLook=()=>data?.look||{}
 const fullName=()=>myLook().name||'Minh An',shortName=()=>myLook().name||'An'
@@ -62,7 +62,7 @@ function look(){
   <label>Lời nhắn<textarea data-gift="letter" rows="4" maxlength="3000" placeholder="Hiện khi người nhận mở gói. Có thể để trống.">${clean(giftDraft.letter)}</textarea></label>
   <div class="field"><span>Ngày đặc biệt gửi kèm</span><div class="pickMoments">${data.moments.map(m=>{const on=giftDraft.moments.includes(m.id);return button('giftMoment:'+m.id,clean(m.name),on?'Check':m.icon,'linkChip '+(on?'on':''),`aria-pressed="${on}"`)}).join('')}${button('moment','Thêm ngày','Plus','linkChip')}</div></div>`)
  return nav+`<div class="lookLayout"><div class="stack">${head}${lookEditor(l)}</div><div class="lookView"><section class="panel lookSide"><div class="spread cardhd"><h3>${glyphHead('Eye','Xem trước')}</h3>${mine&&lookChanged()?'<span class="countLabel">Chưa lưu</span>':''}</div><div id="lookPreview">${lookPreview(l,mine?'':giftDraft.name||'bạn')}</div>
- ${mine?`${globalThis.planora?.look?check('welcomeLook','Dùng cả ở màn hình chào, trước khi đăng nhập',welcomeLook?.show):''}${myLook().letter?button('letter','Đọc lại lời nhắn từ '+clean(myLook().from||'người tặng'),'MailOpen','btn full'):''}<div class="actionGrid">${lookChanged()?button('lookDrop','Bỏ thay đổi','Undo2'):''}${button('lookReset','Về giao diện gốc','RotateCcw')}</div>`:'<p class="sideNote">Người nhận mở Planora, kéo tệp vào cửa sổ rồi chọn <b>Dùng giao diện này</b>. Tệp chỉ chứa màu, chữ, ảnh và ngày, không chứa dữ liệu nào khác của bạn.</p>'}</section></div></div>`
+ ${mine?`${globalThis.planora?.look?check('welcomeLook','Dùng cả ở màn hình chào, trước khi đăng nhập',welcomeLook?.show):''}${myLook().letter?button('letter','Đọc lại lời nhắn từ '+clean(myLook().from||'người tặng'),'MailOpen','btn full'):''}<div class="actionGrid">${lookChanged()?button('lookDrop','Bỏ thay đổi','Undo2'):''}${button('lookReset','Về giao diện gốc','RotateCcw')}</div>`:'<p class="sideNote">Người nhận bấm đúp vào tệp, Planora tự mở và đổi giao diện. Tệp chỉ chứa màu, chữ, ảnh và ngày, không chứa dữ liệu nào khác của bạn.</p>'}</section></div></div>`
 }
 function peoplePage(){
  return data.gifts.length?`<div class="giftGrid">${data.gifts.map(g=>`<section class="panel giftCard" ${g.look.accent?`style="--tone:${safeTone(g.look.accent)}"`:''}><button data-do="giftOpen:${g.id}" class="giftTop ${heroClass(g.look)}" ${coverStyle(g.look)} aria-label="Sửa giao diện của ${clean(g.name)}"><strong>${clean(helloWord(g.look))} ${clean(g.look.name||g.name)}.</strong></button>
@@ -136,9 +136,12 @@ const isPack=f=>/\.planora$/i.test(f?.name||'')
 async function openPack(file){
  if(!isPack(file)||file.size>3*1024*1024)throw Error('Chọn một tệp .planora, tối đa 3 MiB.')
  if(!session&&!globalThis.planora?.look)throw Error('Hãy đăng nhập rồi mở gói giao diện.')
- let box;try{box=JSON.parse(await file.text())}catch{throw Error('Tệp này không phải gói giao diện Planora.')}
- if(box?.locked!==true)return showPack(readPack(box))
- dialog('Mở quà',`<div class="giftLock">${circleIcon('LockKeyhole','#cf4d7c',26)}<p>Gói này có mã mở. Hãy hỏi người gửi nếu bạn chưa có mã.</p></div>${input('code','Mã mở','','text','required maxlength="64" autocomplete="off" spellcheck="false" data-first')}`,'Mở',async f=>showPack(await unsealPack(box,f.code.trim())),'','loginbox')
+ return openText(await file.text(),showPack)
+}
+async function openText(text,use){
+ let box;try{box=JSON.parse(text)}catch{throw Error('Tệp này không phải gói giao diện Planora.')}
+ if(box?.locked!==true)return use(readPack(box))
+ dialog('Mở quà',`<div class="giftLock">${circleIcon('LockKeyhole','#cf4d7c',26)}<p>Gói này có mã mở. Hãy hỏi người gửi nếu bạn chưa có mã.</p></div>${input('code','Mã mở','','text','required maxlength="64" autocomplete="off" spellcheck="false" data-first')}`,'Mở',async f=>use(await unsealPack(box,f.code.trim())),'','loginbox')
 }
 function showPack(p){
  const l={...p.look,name:p.look.name||p.to}
@@ -149,8 +152,36 @@ function showPack(p){
   await update(d=>mergePack(d,p),'Đã dùng giao diện mới')
   lookDraft=null;giftDraft=null
   if(f.welcome)await saveWelcome(data.look)
-  view='homebase';render();window.scrollTo({top:0,behavior:'instant'})
+  showHome()
  },button('close','Để sau'),'packBox')
+}
+const showHome=()=>{view='homebase';render();window.scrollTo({top:0,behavior:'instant'})}
+/* A file opened from the desktop is set up at once. It only changes the look, and one button takes it back. */
+let giftWaiting=false,giftBefore=null
+async function takeGift(){
+ if(giftWaiting)return
+ if(busy||modal.open){
+  giftWaiting=true
+  const again=()=>setTimeout(()=>{giftWaiting=false;takeGift().catch(error)},350)
+  if(modal.open){if($('#err'))$('#err').textContent='Giao diện mới đã sẵn sàng. Hoàn tất hoặc đóng hộp thoại này để dùng.';modal.addEventListener('close',again,{once:true})}else again()
+  return
+ }
+ const text=await globalThis.planora?.gift?.()
+ if(text!=null)await openText(text,applyGift)
+}
+async function applyGift(p){
+ const l={...p.look,name:p.look.name||p.to},s=session
+ p={...p,look:l}
+ if(!s||s.demo)await saveWelcome(l,p)
+ if(!s){closeModal();homepage();toast(known?'Đã có giao diện mới. Đăng nhập để dùng.':'Đã có giao diện mới. Tạo tài khoản để dùng.');return}
+ await flushNote()
+ const before=welcomeLook
+ await update(d=>mergePack(d,p),'Đã dùng giao diện mới')
+ if(session!==s)return
+ lookDraft=null;giftBefore=s.demo?null:before
+ if(!s.demo)await saveWelcome(data.look)
+ showHome()
+ dialog(p.to?'Dành riêng cho '+clean(p.to):'Giao diện mới đã sẵn sàng',`${p.letter?`<blockquote class="letter">${clean(p.letter)}${p.from?`<cite>${clean(p.from)}</cite>`:''}</blockquote>`:`<p>${p.from?`<b>${clean(p.from)}</b> gửi bạn giao diện này. `:''}Planora đã đổi xong.</p>`}<small>Lịch, ghi chú và số liệu của bạn được giữ nguyên.</small>`,'Xem giao diện mới',async()=>closeModal(),button('giftUndo','Hoàn tác','Undo2'),'packBox')
 }
 function letterDialog(p=myLook()){
  if(!p.letter)return
@@ -168,8 +199,13 @@ function sendForm(g){
  <small>Có mã thì chỉ người biết mã mới mở được. Hãy gửi mã ở một nơi khác với tệp, và giữ lại mã vì Planora không lưu.</small>`,'Tạo tệp',async f=>{
   const pack=readPack({planora:'look',v:1,to:g.name,from:g.from,letter:g.letter,look:g.look,moments:data.moments.filter(m=>g.moments.includes(m.id))})
   const text=await sealPack(pack,f.code.trim())
-  download(new Blob([text],{type:'application/octet-stream'}),packName(g));closeModal();toast('Đã tạo tệp cho '+g.name)
+  download(new Blob([text],{type:'application/octet-stream'}),packName(g));giftNote(g,!!f.code.trim())
  },button('close','Hủy'))
+}
+function giftNote(g,locked){
+ const stable=/^\d+\.\d+\.\d+$/.test(globalThis.planora?.version||'')
+ const text=`Mình có làm riêng cho ${g.name} một giao diện Planora.\n1. Cài Planora bản 6.7 trở lên${stable?': https://github.com/ntan07-cmd/planora-releases/releases/latest':'.'}\n2. Tải tệp ${packName(g)} mình gửi kèm, rồi bấm đúp vào tệp.\nApp sẽ tự mở và đổi giao diện.${locked?' Mã mở mình gửi riêng.':''}`
+ dialog('Đã tạo tệp cho '+clean(g.name),`<p>Gửi tệp <b>${clean(packName(g))}</b> kèm lời nhắn dưới đây. Người nhận chỉ cần bấm đúp vào tệp.</p><label>Lời nhắn gửi kèm<textarea id="giftNote" rows="6" readonly>${clean(text)}</textarea></label>`,'Sao chép lời nhắn',async()=>{$('#giftNote').select();if(!document.execCommand('copy'))throw Error('Chưa sao chép được. Hãy chọn chữ rồi nhấn Ctrl C hoặc ⌘ C.');closeModal();toast('Đã sao chép lời nhắn')},button('close','Xong'),'packBox')
 }
 const packName=g=>'Planora-'+(docSearch(g.name).replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'qua-tang')+'.planora'
 
@@ -216,7 +252,7 @@ const guideParts=()=>[
  ['Lịch từ nơi khác','Vào Lịch trình, chọn Lịch liên kết để theo dõi Google, Outlook hoặc nhập tệp .ics.'],
  ['Ngày âm, ngày giỗ, sinh nhật','Thêm Ngày đặc biệt và bật Tính theo âm lịch. Planora tự tìm ngày dương mỗi năm và nhắc trước.'],
  ['Tiền bạc','Ghi thu chi, thêm hóa đơn và khoản nợ để thấy số tiền còn dùng được. Có thể nhập sao kê ngân hàng.'],
- ['Giao diện riêng','Mở Giao diện để đổi màu, ảnh, lời chào và ẩn mục không dùng. Nhận được tệp .planora thì kéo vào cửa sổ.'],
+ ['Giao diện riêng','Mở Giao diện để đổi màu, ảnh, lời chào và ẩn mục không dùng. Nhận được tệp .planora thì bấm đúp vào tệp, app tự đổi giao diện.'],
  ['Giữ dữ liệu an toàn','Dữ liệu được mã hóa trên máy này, không có bản trên mạng. Hãy dùng Sao lưu kèm tệp và cất bản sao ở nơi khác.']]
 function guideDialog(){
  dialog('Hướng dẫn nhanh',`<div class="guideList">${guideParts().map(([t,p],i)=>`<details ${i?'':'open'}><summary>${t}${I('ChevronRight',16)}</summary><p>${p}</p></details>`).join('')}</div>`,'','','','newSettings')
@@ -241,6 +277,7 @@ async function lookAct(op,id,ref){
  case 'giftMoment':giftDraft.moments=giftDraft.moments.includes(id)?giftDraft.moments.filter(x=>x!==id):[...giftDraft.moments,id].slice(-20);break
  case 'giftSave':await keepGift('Đã lưu giao diện của '+giftDraft.name.trim());return
  case 'giftSend':return sendForm(id?data.gifts.find(g=>g.id===id):await keepGift('Đã lưu'))
+ case 'giftUndo':closeModal();await undoLast();await saveWelcome(giftBefore?.show?data.look:null);return
  case 'packOpen':{const el=document.createElement('input');el.type='file';el.accept='.planora';el.onchange=()=>openPack(el.files[0]).catch(error);el.click();return}
  case 'letter':return letterDialog()
  case 'moments':return momentsDialog()

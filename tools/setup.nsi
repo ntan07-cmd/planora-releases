@@ -47,6 +47,12 @@ Section
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}" "DisplayVersion" "${VERSION}"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}" "DisplayIcon" "$INSTDIR\${PRODUCT}.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+ WriteRegStr HKCU "Software\Classes\${FILETYPE}" "" "Giao diện Planora"
+ WriteRegStr HKCU "Software\Classes\${FILETYPE}\DefaultIcon" "" "$INSTDIR\${PRODUCT}.exe,0"
+ WriteRegStr HKCU "Software\Classes\${FILETYPE}\shell\open\command" "" '"$INSTDIR\${PRODUCT}.exe" "%1"'
+ WriteRegStr HKCU "Software\Classes\.planora" "" "${FILETYPE}"
+ WriteRegStr HKCU "Software\Classes\.planora\OpenWithProgids" "${FILETYPE}" ""
+ System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 Section "Uninstall"
  SetShellVarContext current
@@ -55,6 +61,13 @@ Section "Uninstall"
  Delete "$SMPROGRAMS\${PRODUCT}.lnk"
  Delete "$DESKTOP\${PRODUCT}.lnk"
  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}"
+ DeleteRegKey HKCU "Software\Classes\${FILETYPE}"
+ DeleteRegValue HKCU "Software\Classes\.planora\OpenWithProgids" "${FILETYPE}"
+ ReadRegStr $1 HKCU "Software\Classes\.planora" ""
+ ${If} $1 == "${FILETYPE}"
+ DeleteRegValue HKCU "Software\Classes\.planora" ""
+ ${EndIf}
+ System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
  ${EndIf}
  RMDir /r "$LOCALAPPDATA\Programs\${PRODUCT}\${VERSION}-${ARCH}"
 SectionEnd

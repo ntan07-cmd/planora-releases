@@ -12,14 +12,20 @@ Lịch có ngày âm, công việc, mục tiêu, thói quen, tập trung, thẻ 
 
 [Tải trang chủ đảo bốn mùa mẫu](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Island.html) · [Các phiên bản và mã SHA-256](https://github.com/ntan07-cmd/planora-releases/releases)
 
-Planora 6.6.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
+Planora 6.7.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
 
 ## Cài đặt
 
 1. Trên Mac, mở DMG, kéo Planora vào Applications, tháo ổ đĩa Planora rồi mở ứng dụng trong Applications. Trên Windows, chọn đúng kiến trúc trong Cài đặt → Hệ thống → Giới thiệu, mở EXE và làm theo hướng dẫn.
-2. Bấm **Tạo tài khoản**, hoặc **Xem thử với dữ liệu mẫu** để dạo một vòng trước. Nếu được tặng tệp `.planora`, kéo vào cửa sổ. Trang chủ HTML riêng là tùy chọn: kéo tệp vào cửa sổ, kiểm tra nguồn tệp rồi bấm **Xác nhận**.
+2. Bấm **Tạo tài khoản**, hoặc **Xem thử với dữ liệu mẫu** để dạo một vòng trước. Nếu được tặng tệp `.planora`, bấm đúp vào tệp. Trang chủ HTML riêng là tùy chọn: kéo tệp vào cửa sổ, kiểm tra nguồn tệp rồi bấm **Xác nhận**.
 3. Lần đầu, chọn tên đăng nhập và mật khẩu từ 8 ký tự. Lần sau chỉ cần nhập mật khẩu. Dùng **Cài đặt → Thay trang chủ** để chọn tệp khác, sau đó đăng xuất để xem.
 4. Đóng cửa sổ chỉ ẩn ứng dụng. Chọn **Khóa ngay** trước khi giao máy cho người khác. Phím tắt là ⌘⇧L trên Mac, Ctrl+Shift+L trên Windows. Đăng xuất và thoát hẳn sẽ kết thúc phiên.
+
+## Có gì mới trong 6.7.0
+
+- **Bấm đúp để nhận giao diện**: người nhận bấm đúp tệp `.planora`, Planora tự mở và đổi giao diện ngay, rồi hiện lời nhắn. Nút **Hoàn tác** đưa giao diện cũ trở lại. Nếu tệp có mã, Planora chỉ hỏi mã.
+- Khi tạo tệp, Planora soạn sẵn lời nhắn hướng dẫn để sao chép và gửi kèm.
+- Bộ cài Windows và ứng dụng Mac nhận tệp `.planora` làm loại tệp của Planora.
 
 ## Có gì mới trong 6.6.0
 
@@ -86,6 +92,8 @@ Planora 6.6.0 chưa có chứng thư nhà phát hành Windows và chưa qua Appl
 ## Gói giao diện tặng riêng
 
 Tệp `.planora` chỉ chứa màu, chữ, ảnh, thứ tự mục và ngày đặc biệt. Ứng dụng kiểm tra từng trường và từ chối tệp có nội dung khác, nên gói không chạy được mã và không đọc được dữ liệu của người nhận. Bất kỳ ai dùng Planora đều có thể soạn gói.
+
+Cách gửi: soạn trong **Giao diện → Người đặc biệt**, bấm **Tạo tệp**, rồi gửi tệp qua Zalo, email hoặc liên kết Google Drive. Người nhận cài Planora từ bản 6.7.0, tải tệp về rồi bấm đúp. Kéo tệp vào cửa sổ Planora vẫn dùng được và cho xem trước.
 
 - Khi có mã mở, nội dung được mã hóa bằng AES-256-GCM. Hãy gửi mã ở một nơi khác với tệp và chọn mã khó đoán. Planora không lưu mã.
 - Khi không có mã, ai có tệp cũng đọc được lời nhắn và ảnh.

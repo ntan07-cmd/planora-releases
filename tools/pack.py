@@ -31,6 +31,8 @@ def rename(app,product,app_id):
         if k.endswith('UsageDescription') or k=='ElectronAsarIntegrity':del props[k]
     if old=='Electron':
         props['LSApplicationCategoryType']='public.app-category.productivity'
+        props['UTExportedTypeDeclarations']=[{'UTTypeIdentifier':'app.planora.look','UTTypeDescription':'Giao diện Planora','UTTypeConformsTo':['public.data'],'UTTypeTagSpecification':{'public.filename-extension':['planora']}}]
+        props['CFBundleDocumentTypes']=[{'CFBundleTypeName':'Giao diện Planora','CFBundleTypeRole':'Viewer','LSHandlerRank':'Owner','CFBundleTypeIconFile':'electron.icns','LSItemContentTypes':['app.planora.look']}]
         props['NSAppTransportSecurity']={'NSAllowsLocalNetworking':True}
     info.write_bytes(plistlib.dumps(props))
     return app.rename(app.with_name(name+'.app'))
@@ -89,7 +91,7 @@ def package(arch,digest):
         cmd('zig','cc','-target',triple+'-windows-gnu','-Os','-s','-Wl,--subsystem,windows','native/verify-win.c','-luser32','-o',native/'verify.exe')
         cmd('zig','cc','-target',triple+'-windows-gnu','-Os','-s','-Wl,--subsystem,windows','native/update-win.c','-lshell32','-lole32','-o',native/'update.exe')
         out=dest/(prefix+'-Windows-'+chip+'.exe')
-        cmd('makensis','-INPUTCHARSET','UTF8','-V2','-DPRODUCT='+product,'-DVERSION='+label,'-DARCH='+chip,'-DOUT='+str(out),'-DSRC='+str(target),'tools/setup.nsi')
+        cmd('makensis','-INPUTCHARSET','UTF8','-V2','-DPRODUCT='+product,'-DVERSION='+label,'-DARCH='+chip,'-DFILETYPE='+meta['appId']+'.look','-DOUT='+str(out),'-DSRC='+str(target),'tools/setup.nsi')
     (dest/(out.name+'.sha256')).write_text(sha256(out.read_bytes()).hexdigest()+'  '+out.name+'\n')
     print(out, out.stat().st_size)
 hashes={'win32-x64':'0f3c0bc3c1b41eece303c88aa87755c7368b3394cba0d643079a45b4d5b23ced','win32-arm64':'48f255a0d40116e9596769e2b109dfcb710e30ff7819febff3182abe410ae333','darwin-arm64':'ec1389a42e478861756d7d5d3ff57c32ae91ba925d364d6e3df1719fdef56ca6'}
