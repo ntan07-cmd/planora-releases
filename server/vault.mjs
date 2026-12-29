@@ -13,7 +13,7 @@ export class Vault{
   this.db=new DatabaseSync(file)
   chmodSync(file,0o600)
   const schema=this.db.prepare('PRAGMA user_version').get().user_version
-  if(schema>1)throw Error('Cần phiên bản phần mềm mới hơn để mở dữ liệu.')
+  if(schema>2)throw Error('Cần phiên bản phần mềm mới hơn để mở dữ liệu.')
   this.db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
    PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF;
    CREATE TABLE IF NOT EXISTS workspace (
@@ -26,7 +26,7 @@ export class Vault{
    CREATE TABLE IF NOT EXISTS files (
     id TEXT PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE, payload BLOB NOT NULL
    ) STRICT;
-   PRAGMA user_version=1;`)
+   PRAGMA user_version=2;`)
   const stmt=sql=>this.db.prepare(sql)
   this.q={
    head:stmt('SELECT rev,salt,catalog FROM workspace'),
@@ -54,10 +54,10 @@ export class Vault{
   let catalog
   try{catalog=json(unseal(key,head.catalog,'catalog/'+head.rev))}
   catch{throw new Problem(401,'Sai mật khẩu hoặc kho dữ liệu không mở được.')}
-  const d={start:catalog.start,budget:catalog.budget}
+  const d={start:catalog.start,budget:catalog.budget,prefs:catalog.prefs||{}}
   const table=new Map(this.q.list.all().map(o=>[o.id,o]))
   for(const k of groups){
-   d[k]=catalog[k].map(id=>{
+   d[k]=(catalog[k]||[]).map(id=>{
     const row=table.get(id)
     check(row?.kind===k,'Thiếu bản ghi trong kho.',500)
     const record=json(unseal(key,row.payload,k+'/'+id))
@@ -68,7 +68,7 @@ export class Vault{
   return validate(d)
  }
  write(key,salt,rev,d,previous,files,encrypted=false){
-  const catalog={start:d.start,budget:d.budget}
+  const catalog={start:d.start,budget:d.budget,prefs:d.prefs||{}}
   if(!previous)this.db.exec('DELETE FROM records')
   for(const k of groups){
    const ids=new Set(d[k].map(x=>x.id))

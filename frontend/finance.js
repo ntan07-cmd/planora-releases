@@ -1,9 +1,11 @@
-const txnKinds={income:'Thu nhập',expense:'Chi tiêu',dev:'Vốn dự án',save:'Tiết kiệm',repay:'Trả nợ',bill:'Trả chi phí cố định',opening:'Số dư ban đầu'}
-const positive=x=>['opening','income'].includes(x.type)
+const txnKinds={income:'Thu nhập',expense:'Chi tiêu',dev:'Vốn dự án',save:'Tiết kiệm',repay:'Trả nợ',bill:'Trả chi phí cố định',opening:'Số dư ban đầu',lend:'Cho vay',collect:'Thu nợ cho vay',borrow:'Đi mượn',giveback:'Trả tiền mượn',transfer:'Chuyển ví'}
+const loanKinds=['lend','collect','borrow','giveback']
+const positive=x=>['opening','income','collect','borrow'].includes(x.type)
+const flow=x=>x.type==='transfer'?0:positive(x)?x.amount:-x.amount
 const sumType=(arr,...types)=>sum(arr.filter(x=>types.includes(x.type)))
 function stats(d,date){
  const t=today(),m=month(date),cut=m===month(t)?t:end(date),before=d.transactions.filter(x=>x.date<=cut),current=before.filter(x=>month(x.date)===m),daily=current.filter(x=>x.date===t)
- const cash=sum(before,x=>positive(x)?x.amount:-x.amount),income=sumType(current,'income'),paid=sumType(current,'repay'),saved=sumType(current,'save'),spent=sumType(current,'bill','expense','dev')
+ const cash=sum(before,flow),income=sumType(current,'income'),paid=sumType(current,'repay'),saved=sumType(current,'save'),spent=sumType(current,'bill','expense','dev')
  let bills=d.bills.filter(x=>month(x.date)<=m).map(b=>{
   let count=b.repeat?1+monthsBetween(b.date,date):1
   const cleared=sum(before.filter(x=>x.ref===b.id))
@@ -129,6 +131,7 @@ function aiForm(){
  ${input('key','API key','','password','autocomplete="off" placeholder="'+(ai?.key?'Để trống để giữ khóa trong phiên':'Nhập khóa API')+'"')}
  ${check('auto','Tự phân bổ khi số liệu tài chính thay đổi',ai?.auto??true)}
  ${check('parse','Dùng AI cho lịch, công việc, mục tiêu, tài chính, ghi chú và tài liệu',ai?.parse??true)}
+ ${globalThis.planora&&!session.demo?check('remember','Ghi nhớ khóa API trên máy này',ai?.remember??true):''}
  <small>Khi bật trợ lý, toàn bộ câu bạn nhập sẽ gửi tới API. Nội dung tệp và danh sách trong kho không tự động gửi đi. Phân bổ gửi tổng thu chi, tiết kiệm, số dư, lãi suất và dư nợ, hạn trả theo mã cho nhà cung cấp đã chọn. Có thể phát sinh phí API. Khóa chỉ nằm trong bộ nhớ của tab đến khi đăng xuất. Chỉ dùng trên thiết bị riêng.</small>`,'Kết nối trợ lý',f=>{
   let url=providers[f.provider][0]||f.url.trim(),u=new URL(url)
   if((u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))||u.username||u.password||u.hash)throw Error('Dùng địa chỉ HTTPS hoặc máy chủ localhost.')
@@ -151,8 +154,8 @@ function finance(){
  const s=stats(data,finDate),t=today(),current=s.m===month(t),result=current?aiResult:null,ratio=result?.ratio??data.budget.ratio,p=plan(s,ratio,result?.sequence)
  const tx=s.current.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date))
  const head=`<section class="panel metrics">${metric('Số dư khả dụng',s.cash,'Wallet','balance')}${metric('Thu trong tháng',s.income,'TrendingUp') }${metric('Chi trong tháng',s.spent,'TrendingDown') }${metric('Đã trả nợ',s.paid,'CreditCard')}${metric('Đã tiết kiệm',s.saved,'PiggyBank')}</section>
- <div class="toolrow fintabs"><div class="finNav">${[['plan','Phân bổ','ChartPie'],['debt','Khoản nợ','CreditCard'],['fixed','Phải chi','ReceiptText'],['log','Giao dịch','ArrowRightLeft'],['dev','dự án','CodeXml']].map(([k,t,i])=>button('fintab:'+k,t,i,k===finTab?'picked':'',`aria-pressed="${k===finTab}"`)).join('')}</div></div>`
- const lines=items=>items.map(x=>`<button data-do="editTxn:${x.id}" class="fileline"><span class="tile">${I(positive(x)?'TrendingUp':x.type==='dev'?'CodeXml':'ReceiptText')}</span><div><b>${clean(x.name)}</b><small>${vnDate(x.date)} · ${txnKinds[x.type]}</small></div><b class="${positive(x)?'good':''}">${positive(x)?'+':'−'}${money(x.amount)}</b>${I('ChevronRight',16)}</button>`).join('')||nothing('ReceiptText','Chưa ghi nhận giao dịch')
+ <div class="toolrow fintabs"><div class="finNav">${[['plan','Phân bổ','ChartPie'],['debt','Khoản nợ','CreditCard'],['fixed','Phải chi','ReceiptText'],['log','Giao dịch','ArrowRightLeft'],['cats','Danh mục','ShoppingBag'],['wallets','Ví','Wallet'],['loans','Vay mượn','HandCoins'],['dev','Dự án','CodeXml']].map(([k,t,i])=>button('fintab:'+k,t,i,k===finTab?'picked':'',`aria-pressed="${k===finTab}"`)).join('')}</div></div>`
+ const lines=items=>items.map(x=>`<button data-do="editTxn:${x.id}" class="fileline"><span class="tile">${I(x.type==='transfer'?'ArrowLeftRight':positive(x)?'TrendingUp':x.type==='dev'?'CodeXml':isSpend(x)?categories(data).find(c=>c.id===catOf(x))?.icon||'ReceiptText':'ReceiptText')}</span><div><b>${clean(x.name)}</b><small>${vnDate(x.date)} · ${txnKinds[x.type]}${x.type==='expense'?' · '+catBadge(x):''}${data.wallets.length?' · '+clean(walletName(x.wallet)):''}</small></div><b class="${positive(x)?'good':''}">${x.type==='transfer'?'':positive(x)?'+':'−'}${money(x.amount)}</b>${I('ChevronRight',16)}</button>`).join('')||nothing('ReceiptText','Chưa ghi nhận giao dịch')
  const debtRows=p.debts.map(x=>`<div class="debt"><div class="spread"><div><b>${clean(x.name)}</b><small>${x.rate}%/năm · Ngày ${Math.min(x.due,day(end(finDate)))} hằng tháng</small>${dueLabel(x)}</div>${ib('debt:'+x.id,'Pencil','Chỉnh khoản nợ','flat')}</div>
  ${meter((1-x.balance/x.amount)*100)}${amountRow('Dư nợ',x.balance)}${amountRow('Tối thiểu còn phải trả',x.required)}${x.past?amountRow('Trong đó quá hạn kỳ trước',x.past,'bad'):''}
  ${amountRow('Dành trả thêm',x.extra)}${amountRow('Đề xuất trả',x.extra+x.reserved,'good') }
@@ -160,6 +163,9 @@ function finance(){
  if(finTab==='debt')return head+card('Tổng dư nợ · '+money(sum(s.debts,b=>b.balance)),`<p class="sub">Dư nợ giảm khi ghi trả nợ. Lãi suất dùng để xếp ưu tiên, chưa tự cộng tiền lãi và phí.</p><div class="debtgrid">${debtRows||nothing('CreditCard','Chưa có khoản nợ')}</div>`,primary('debt','Thêm nợ'))
  if(finTab==='fixed')return head+card('Còn phải chi · '+money(s.fixed),s.bills.map(b=>`<div class="fileline"><span class="tile">${I('CalendarClock')}</span><div><b>${clean(b.name)}</b><small>${money(b.amount)} · Ngày ${Math.min(b.due,day(end(finDate)))}${b.repeat?' hằng tháng':' · Một lần'}${b.over?' · Còn nợ kỳ trước':''}</small>${dueLabel(b)}</div><b>${b.left?money(b.left):'Đã trả'}</b>${b.left&&current?button('txn:bill:'+b.id,'Ghi trả','','btn'):''}${ib('bill:'+b.id,'Pencil','Sửa chi phí','flat')}</div>`).join('')||nothing('CalendarClock','Chưa có chi phí cố định'),primary('bill','Thêm chi phí'))
  if(finTab==='log')return head+dailyLedger(s,tx,lines)
+ if(finTab==='cats')return head+catsPanel(s)
+ if(finTab==='wallets')return head+walletsPanel()
+ if(finTab==='loans')return head+loansPanel()
  if(finTab==='dev')return head+card('Vốn đã chi cho dự án',`<div class="metrics pair">${metric('Trong tháng',sumType(tx,'dev'),'CodeXml') }${metric('Lũy kế đến cuối kỳ',sumType(data.transactions.filter(x=>x.date<=s.cut),'dev'),'Coins')}</div>${lines(tx.filter(x=>x.type==='dev'))}`,primary('txn:dev','Ghi vốn'))
  const nextDay=day(t)===day(end(t))
  const split=`<div class="flowstats">${allocationRibbon(s,p)}${amountRow('Chi phí còn phải trả',s.fixed)}${amountRow('Nợ tối thiểu còn lại',s.minimum)}${amountRow('Dành cho sinh hoạt · '+s.days+' ngày',s.living)}
@@ -174,7 +180,7 @@ function finance(){
  <div class="duo">${button('txn:income','Ghi thu','Plus') }${button('txn:expense','Ghi chi','Plus')}</div><div class="tomorrow"><small>Gợi ý chi ngày mai</small><strong>${money(s.tomorrow)}</strong><small>${nextDay?'Tạm giữ một ngày từ số dư cuối tháng. Kiểm tra lại khi sang tháng mới.':'Chia đều ngân sách sinh hoạt cho '+s.days+' ngày còn lại, tính từ ngày mai.'}</small></div>`):''}
  ${flowChart(s)}
  ${current?card(result?'Kế hoạch từ AI':'Phân bổ bằng AI',aiBox,I('Sparkles'),'aibox'):''}
- ${card('dự án',amountRow('Vốn đã chi trong tháng',sumType(tx,'dev')),ib('txn:dev','Plus','Thêm vốn'))}</div></div>`
+ ${card('Dự án',amountRow('Vốn đã chi trong tháng',sumType(tx,'dev')),ib('txn:dev','Plus','Thêm vốn'))}</div></div>`
 }
 const cashInput=(key,label,v,min=1)=>input(key,label+' (₫)',v==null?'':Number(v).toLocaleString('vi-VN'),'text','required inputmode="numeric" data-min="'+min+'" maxlength="15"')
 function moneySource(type,id){
@@ -192,12 +198,23 @@ function moneySource(type,id){
   return updateOne(type,o,'Đã lưu')
  },deleteBtn(type,id))
 }
-function txnForm(type='expense',ref='',id){
- const v=data.transactions.find(x=>x.id===id)
+function txnForm(type='expense',ref='',id,seed={}){
+ const v=data.transactions.find(x=>x.id===id),was=v||seed,many=data.wallets.length>0,names=Object.fromEntries(wallets(data).map(w=>[w.id,w.name]))
  let start=v?.date||(month(today())===month(finDate)?today():finDate>today()?today():end(finDate))
  let kind=v?.type||type
- dialog(v?'Sửa giao dịch':'Ghi giao dịch',grid(select('type','Loại giao dịch',kind,txnKinds),input('date','Ngày',start,'date','required max="'+today()+'"'))+'<div id="ref"></div>'+cashInput('amount','Số tiền',v?.amount)+input('name','Nội dung',v?.name||'','text','maxlength="130"'),'Lưu giao dịch',f=>{
+ dialog(v?'Sửa giao dịch':'Ghi giao dịch',grid(select('type','Loại giao dịch',kind,txnKinds),input('date','Ngày',start,'date','required max="'+today()+'"'))+'<div id="ref"></div>'+cashInput('amount','Số tiền',v?.amount).replace('data-min','data-first data-min')+input('name','Nội dung',v?.name||'','text','maxlength="130"')+'<div id="extraFields"></div>','Lưu giao dịch',f=>{
    const o={id:id||uid(),type:f.type,name:f.name.trim()||txnKinds[f.type],date:f.date,amount:+f.amount}
+   if(f.cat)o.cat=f.cat
+   if(f.wallet&&f.wallet!==mainWallet)o.wallet=f.wallet
+   if(f.type==='transfer'){
+    if(!f.to||f.to===f.wallet)throw Error('Chọn hai ví khác nhau.')
+    o.to=f.to
+   }
+   if(loanKinds.includes(f.type)){
+    if(!f.who?.trim())throw Error('Nhập tên người vay hoặc cho vay.')
+    o.who=f.who.trim();if(!f.name.trim())o.name=txnKinds[f.type]+' · '+o.who
+   }
+   if(f.type==='save'&&f.goal)o.goal=f.goal
    if(['repay','bill'].includes(f.type)){
     if(!f.ref)throw Error('Chọn khoản cần trả trước khi lưu.')
     o.ref=f.ref
@@ -221,7 +238,14 @@ function txnForm(type='expense',ref='',id){
    const auto=()=>{let x=pick.find(o=>o.id===sel.value);input.value=x.left||x.extra+x.reserved||''}
    sel.onchange=auto;if(!v&&!input.value)auto()
  }
- $('#form [name=type]').onchange=choices;$('#form [name=date]').onchange=choices;choices()
+ function extras(){
+  const kind=$('#form [name=type]').value,now=n=>$('#form [name='+n+']')?.value,goalsLeft=data.goals.filter(g=>g.target)
+  $('#extraFields').innerHTML=(isSpend({type:kind})?pickCats(now('cat')??was.cat):'')+
+   (loanKinds.includes(kind)?input('who','Người liên quan',now('who')??was.who??'','text','required maxlength="130" list="whoNames"')+`<datalist id="whoNames">${people(data).map(p=>`<option value="${clean(p.name)}">`).join('')}</datalist>`:'')+
+   (kind==='save'&&goalsLeft.length?select('goal','Góp cho mục tiêu',now('goal')??was.goal??'',{'':'Tiết kiệm chung',...Object.fromEntries(goalsLeft.map(g=>[g.id,g.name]))}):'')+
+   (kind==='transfer'?grid(select('wallet','Từ ví',now('wallet')??was.wallet??mainWallet,names),select('to','Đến ví',now('to')??was.to??data.wallets.find(w=>w.id!==mainWallet)?.id,names)):many?select('wallet',positive({type:kind})?'Vào ví':'Từ ví',now('wallet')??was.wallet??mainWallet,names):'')
+ }
+ $('#form [name=type]').onchange=()=>{choices();extras()};extras();$('#form [name=date]').onchange=choices;choices()
 }
 function dailyLedger(s,tx,lines){
  const count=day(s.cut)

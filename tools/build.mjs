@@ -4,9 +4,9 @@ import {createHash} from 'node:crypto'
 import {Script} from 'node:vm'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const read=p=>fs.readFileSync(p,'utf8'),file=k=>read('frontend/'+k+'.js')
-const names='scene model public common schedule finance docs season atelier journey chrome overview insights dashboard actions notes diagram files calc office media samples app'.split(' ')
+const names='scene model rules public icons common schedule finance money docs season atelier journey chrome overview growth calendars insights dashboard actions notes diagram files calc office media samples app'.split(' ')
 const fonts=['Inter_400Regular','Inter_700Bold','SpaceGrotesk_700Bold'].map(f=>'@font-face{font-family:'+f.split('_')[0]+';font-weight:'+f.split('_')[1].slice(0,3)+';src:url(data:font/woff;base64,'+fs.readFileSync('frontend/'+f+'.woff').toString('base64')+') format("woff");font-display:swap}').join('\n')
-const css=fonts+'\n'+'base workspace small refresh editor tour shell planner studio frame deck sections'.split(' ').map(f=>read('frontend/'+f+'.css')).join('\n')
+const css=fonts+'\n'+'base workspace small refresh editor tour shell planner studio frame deck sections growth'.split(' ').map(f=>read('frontend/'+f+'.css')).join('\n')
 const code=names.map(file).join('\n')
 function between(text,a,b){
  const pos=text.indexOf(a),end=b?text.indexOf(b,pos+1):text.length
@@ -17,14 +17,14 @@ const cut=(k,a,b)=>between(file(k),a,b)
 // Generate pure shared logic without loading browser globals on the server.
 const domain=[
  '// Generated from the bundled V4 sources by tools/build.mjs.',
- cut('model','const tz=', 'function sample('),cut('schedule','const kinds=', '\n'),
+ cut('model','const tz=', "let dbPromise").replace(/const enc=.*\n/,''),"const enc=new TextEncoder()",cut('schedule','const kinds=', '\n'),cut('schedule','const clockMinutes=','const periodEnd='),file('rules'),
  cut('finance','const txnKinds=', 'let ai=null'),cut('model','function checkedWorkspace('),
  cut('docs','const docSearch=', '\n'),
  'function assistant(data,fetch){let quickAbort',
  cut('finance','async function requestAI(','async function runAI('),
  cut('dashboard','function quickLocal(','async function quickAdd('),
- 'return {quickLocal,validQuick,parseQuickAI,requestAI,quickPolicy,arrangeQuick}}',
- 'export {budgetRouter,routerFormat,assistant,stats,plan,financialInput,checkedWorkspace,monthsBetween,today,emptyData,providers,roots,first,month}'
+ 'return {quickContext,quickLocal,validQuick,parseQuickAI,requestAI,quickPolicy,arrangeQuick}}',
+ 'export {budgetRouter,routerFormat,assistant,stats,plan,financialInput,checkedWorkspace,monthsBetween,today,emptyData,providers,roots,first,month,lunarOf,nextLunar,holidayOf,fallsOn,occurrencesIn,workItems,repeatText,reminders,habitStats,gradeCard,cardLines,guessCat,categories,catOf,spendByCat,wallets,people,goalPercent,statementColumns,statementItems,toICS,fromICS,weekReview,sample}'
 ].join('\n')
 fs.writeFileSync('server/shared.mjs',domain)
 const shell=read('frontend/layout.html').replace('/* CSS */',()=>css)
@@ -73,7 +73,7 @@ const app=wrap(linked)
 fs.mkdirSync('public',{recursive:true})
 fs.writeFileSync('public/index.html',app)
 if(process.argv.includes('--hash'))console.log(createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex'))
-if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='925e2614771d68e188f503640a78c634d21ed33a1206ae9dba42e9a2d0395b6d')throw Error('Gói giao diện khác phiên bản đã duyệt')
+if(process.argv.includes('--verify-ui')&&createHash('sha256').update(raw.replace(/^const logo=.*$/m,'(logo)')).digest('hex')!=='b2129a796f7beb61f5ccf8dbc67f953af98b7fccb2d67df8ae74ae5cca425dfd')throw Error('Gói giao diện khác phiên bản đã duyệt')
 if(process.argv.includes('--standalone'))fs.writeFileSync('Planora.html',raw)
 console.log('Đã tạo web • CSS SHA-256',createHash('sha256').update(css).digest('hex'))
 

@@ -62,5 +62,19 @@ export function attachDevice(vault,device){
    throw new Problem(403,'Không thể xác minh hoặc mở khóa trên máy. Kho cũ vẫn được giữ nguyên.')
   }finally{oldKey?.fill(0);pending=false}
  }
- return {status,enroll,name,reset}
+ // Optional. The API key is encrypted by the operating system. It never enters a .ntvault export, and a local database copy only opens under the same OS account.
+ db.exec('CREATE TABLE IF NOT EXISTS local_ai (id INTEGER PRIMARY KEY CHECK (id=1), wrapped BLOB NOT NULL) STRICT')
+ const dropAI=()=>db.prepare('DELETE FROM local_ai').run()
+ function saveAI(cfg){
+  if(!cfg)return dropAI()
+  let wrapped
+  try{wrapped=device.protect(Buffer.from(JSON.stringify(cfg)))}catch{throw new Problem(409,'Kho khóa của hệ điều hành chưa sẵn sàng. Bỏ chọn ghi nhớ để dùng trong phiên này.')}
+  db.prepare('INSERT OR REPLACE INTO local_ai VALUES(1,?)').run(wrapped)
+ }
+ function loadAI(){
+  const row=db.prepare('SELECT wrapped FROM local_ai').get()
+  if(!row)return null
+  try{return JSON.parse(device.unprotect(row.wrapped).toString())}catch{dropAI();return null}
+ }
+ return {status,enroll,name,reset,saveAI,loadAI}
 }

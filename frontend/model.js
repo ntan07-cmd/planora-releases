@@ -9,7 +9,7 @@ const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toStrin
 const sum=(a,f=o=>o.amount)=>a.reduce((n,x)=>n+f(x),0)
 const money=v=>Math.round(v).toLocaleString('vi-VN')+' ₫'
 const roots=[['company','Công ty','Building2'],['personal','Cá nhân','UserRound'],['code','Code','FileCode'],['study','Học tập','GraduationCap']]
-function emptyData(){return {notes:[],events:[],goals:[],transactions:[],bills:[],debts:[],docs:[],budget:{day:0,ratio:50},start:today(),folders:roots.map(([id,name])=>({id,name,parent:''}))}}
+function emptyData(){return {habits:[],sessions:[],cards:[],feeds:[],wallets:[],cats:[],prefs:{},notes:[],events:[],goals:[],transactions:[],bills:[],debts:[],docs:[],budget:{day:0,ratio:50},start:today(),folders:roots.map(([id,name])=>({id,name,parent:''}))}}
 function sample(){
  const t=today(),data=emptyData()
  data.events=[[-8,'Nộp bài thực hành','study','09:00'],[-6,'Lên ý tưởng portfolio','work','14:00'],[-2,'Đọc tài liệu React','task','10:00'],[-1,'Hoàn thiện bản thiết kế','work','15:00'],[0,'Họp nhóm dự án','work','08:30'],[0,'Ôn tập Cơ sở dữ liệu','study','14:00'],[0,'Cập nhật portfolio','task','19:30'],[1,'Thi Mạng máy tính','exam','07:30'],[2,'Kiểm thử giao diện','work','15:00'],[4,'Tổng kết tuần','task','17:00'],[6,'Thi Lập trình web','exam','09:00'],[9,'Gửi báo cáo dự án','work','10:30']].map(([offset,name,type,time],i)=>({id:uid(),date:plus(t,offset),name,type,time,done:i<5,priority:type==='exam'?'high':'normal',note:type==='exam'?'Mang thẻ sinh viên và bút.':''}))
@@ -18,6 +18,18 @@ function sample(){
  data.debts=[['Thẻ tín dụng',8300000,1100000,26,26],['Vay học phí',14500000,1400000,28,8],['Mua máy tính',5800000,900000,23,0]].map(([name,amount,min,due,rate])=>({name,amount,min,due,rate,id:uid(),date:first(t)}))
  data.bills=[['Tiền nhà',3500000,5],['Internet',210000,25],['Điện nước',650000,27]].map(([name,amount,due])=>({name,amount,due,id:uid(),date:first(t),repeat:true}))
  data.transactions=[['Thiết kế website','income',12400000,first(t)],['Phát triển giao diện','income',3200000,t],['Máy chủ dự án','dev',1200000,first(t)],['Ăn trưa','expense',65000,t],['Di chuyển','expense',35000,t],['Tiền nhà','bill',3500000,first(t),data.bills[0].id]].map(([name,type,amount,date,ref])=>({name,type,amount,date,ref,id:uid()}))
+ const bank=uid()
+ data.wallets=[{id:bank,name:'Tài khoản ngân hàng',kind:'bank',color:'#3f83d0',date:first(t)}]
+ data.transactions.push({name:'Gửi vào tài khoản',type:'transfer',amount:5000000,date:first(t),to:bank,id:uid()})
+ data.cats=categories(data).filter(c=>['Ăn uống','Đi lại','Mua sắm'].includes(c.name)).map(({id,name,icon,color},i)=>({id,name,icon,color,limit:[2500000,600000,1500000][i],date:first(t)}))
+ data.events.push({id:uid(),name:'Tập thể dục',type:'task',date:plus(t,-dow(t)-14),time:'06:00',until:'06:45',priority:'normal',done:false,note:'',repeat:{unit:'week',every:1,days:[0,2,4]},doneOn:Array.from({length:14},(_,i)=>plus(t,-i-1)).filter(d=>[0,2,4].includes(dow(d))).slice(0,-1)},
+  {id:uid(),name:'Đi lễ rằm',type:'task',date:nextLunar(15,0,plus(t,-20)),time:'',until:'',priority:'normal',done:false,note:'',repeat:{unit:'lunarMonth',every:1},doneOn:[nextLunar(15,0,plus(t,-20))].filter(d=>d<t)},
+  {id:uid(),name:'Chuẩn bị buổi thuyết trình',type:'work',date:plus(t,1),time:'14:00',until:'15:30',priority:'high',done:false,note:'',steps:[{text:'Chốt dàn ý',done:true},{text:'Làm slide',done:false},{text:'Tập nói một lần',done:false}]})
+ data.goals[0].steps=[['Chọn ba dự án',true],['Viết mô tả',true],['Thiết kế giao diện',true],['Đưa lên mạng',false]].map(([text,done])=>({text,done}))
+ const logs=(goal,miss,days)=>Object.fromEntries(Array.from({length:120},(_,i)=>[plus(t,-i-1),(i*7+miss)%miss===3?0:goal]).filter(([d,n])=>n&&(!days.length||days.includes(dow(d)))))
+ data.habits=[['Uống nước',8,'ly','#2f9aa0',[],17,5],['Đọc sách',20,'trang','#8a6ccb',[],9,0],['Học từ vựng',10,'từ','#d9603b',[0,1,2,3,4],19,10]].map(([name,goal,unit,color,days,miss,now])=>({id:uid(),name,goal,unit,color,days,time:'',date:plus(t,-120),log:{...logs(goal,miss,days),...(now?{[t]:now}:{})}}))
+ data.sessions=[[-3,50,'Lên ý tưởng portfolio','09:00'],[-2,75,'Đọc tài liệu React','10:00'],[-1,100,'Hoàn thiện bản thiết kế','15:00'],[0,25,'Ôn tập Cơ sở dữ liệu','08:00'],[0,45,'Cập nhật portfolio','09:30']].map(([n,minutes,name,time])=>({id:uid(),name,minutes,time,date:plus(t,n)}))
+ data.cards=[['Khóa chính là gì?','Cột (hoặc nhóm cột) định danh duy nhất mỗi hàng trong bảng.','Cơ sở dữ liệu',0,0],['LEFT JOIN khác INNER JOIN thế nào?','LEFT JOIN giữ mọi hàng của bảng bên trái, kể cả khi không có hàng khớp.','Cơ sở dữ liệu',0,3],['Chuẩn 3NF yêu cầu gì?','Đạt 2NF và không có phụ thuộc bắc cầu vào khóa chính.','Cơ sở dữ liệu',5,8],['resilient','kiên cường, mau phục hồi','Từ vựng',0,0],['to figure out','tìm ra, hiểu ra','Từ vựng',-1,6],['thorough','kỹ lưỡng, triệt để','Từ vựng',12,30]].map(([name,back,deck,due,gap])=>({id:uid(),name,back,deck,date:plus(t,-20),due:plus(t,due),...(gap?{gap,ease:2.5,reps:3,lapses:0,last:plus(t,due-gap)}:{})}))
  data.folders.push({name:'Cơ sở dữ liệu',id:uid(),parent:'study'},{name:'Lập trình web',id:uid(),parent:'study'},{name:'dự án',id:uid(),parent:'company'})
  return data
 }
@@ -59,7 +71,7 @@ async function unseal(key,blob,label){
  let iv=await blob.slice(0,12).arrayBuffer()
  return crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:enc.encode(label)},key,await blob.slice(12).arrayBuffer())
 }
-let data=null,session=null,busy=false,view='',selected,mode,filter,status,year,folder,query,finDate,finTab
+let data=null,lastChange=null,session=null,busy=false,view='',selected,mode,filter,status,year,folder,query,finDate,finTab
 async function update(change,message='Đã lưu',items={},silentNote=false){
  if(busy)throw Error('Đang lưu, vui lòng thử lại sau.')
  busy=true
@@ -72,12 +84,23 @@ async function update(change,message='Đã lưu',items={},silentNote=false){
    s.rev++
   }else for(const [id,b] of Object.entries(items))b?s.files.set(id,b):s.files.delete(id)
   if(session!==s)return
+  // Only the latest change can be undone. File contents are not kept in memory for this.
+  const undoable=!silentNote&&!Object.keys(items).length
+  lastChange=undoable?{before:data,after:next}:null
   data=next
   if(silentNote)return
   if(JSON.stringify(financialInput(data))!==lastInput)invalidateAI()
-  closeModal();render();toast(message)
+  closeModal();render();toast(message,undoable)
   if(ai?.auto&&!aiResult&&!aiBusy&&lastInput!==JSON.stringify(financialInput(data)))queueAI()
  }finally{busy=false}
+}
+async function undoLast(){
+ const c=lastChange
+ if(!c||c.after!==data)throw Error('Không còn thay đổi nào có thể hoàn tác.')
+ await flushNote()
+ if(c.after!==data)throw Error('Ghi chú vừa được lưu thêm. Hãy sửa trực tiếp.')
+ await update(d=>Object.assign(d,structuredClone(c.before)),'Đã hoàn tác')
+ lastChange=null;$('#toast .toastUndo')?.remove()
 }
 async function updateOne(key,item,msg){
  await update(d=>{let i=d[key].findIndex(x=>x.id===item.id);if(i<0)d[key].push(item);else d[key][i]=item},msg)
@@ -120,7 +143,9 @@ function checkedWorkspace(d){
  if(!d||!num(d.budget?.ratio)||d.budget.ratio>100||!num(d.budget.day))invalid()
  const ids=new Set()
  if(d.notes===undefined)d.notes=[]
- for(const field of ['notes','folders','docs','transactions','debts','bills','goals','events']){
+ upgradeWorkspace(d)
+ checkPrefs(d.prefs,v=>v||invalid())
+ for(const field of ['notes','folders','docs','transactions','debts','bills','goals','events',...extraGroups]){
   if(!Array.isArray(d[field]))invalid()
   for(const x of d[field]){
    if(!x||typeof x.name!=='string'||typeof x.id!=='string'||ids.has(x.id)||!(/^[a-f0-9]{24}$/.test(x.id)||field==='folders'&&roots.some(r=>r[0]===x.id)))invalid()
@@ -141,6 +166,7 @@ function checkedWorkspace(d){
      for(const e of g.edges)if(!e||!id(e.id)||!id(e.from)||!id(e.to)||typeof e.text!=='string')invalid()
     }
    }
+   checkExtras(field,x,v=>v||invalid())
    if(field==='docs'&&(!num(x.size)||typeof x.type!=='string'))invalid()
   }
  }

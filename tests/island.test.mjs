@@ -14,7 +14,9 @@ test('Same island styles in the HTML and both desktop editions',()=>{
  const css=file.split('<style>')[1].split('</style>')[0]
  for(const target of ['darwin','win32']){
   const html=readFileSync('stage/'+target+'/app/public/index.html','utf8')
-  assert(html.includes(css))
+  // The published page only shares its scene and home styles, the app may add its own.
+  const missing=css.split('\n').filter(line=>/meadow|scene|home|island|planet/i.test(line)&&!html.includes(line))
+  assert.deepEqual(missing,[])
   assert(html.includes('if(!islandProfile)return windowsHome()'))
  }
 })

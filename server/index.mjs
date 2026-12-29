@@ -10,6 +10,7 @@ import {Vault} from './vault.mjs'
 import {Problem,check,revision,isObj,MAX_JSON,MAX_TOTAL,MiB,groups} from './validation.mjs'
 import {json,unpack,matchFiles} from './format.mjs'
 import {stats,plan,today,first} from './shared.mjs'
+import {fetchCalendar} from './calendar.mjs'
 import {configure,disconnect,recommend,quick} from './ai.mjs'
 
 export const defaultDir=()=>resolve(process.env.NT_DATA_DIR||join(homedir(),'Library','Application Support','Planora'))
@@ -65,8 +66,10 @@ export function createApp({dir=defaultDir(),clock=Date.now,fetcher=fetch,device,
   const token=randomBytes(32).toString('base64url')
   const {key,rev,data}=account
   check(sessions.size<64,'Đã mở quá nhiều phiên. Đóng các tab cũ và thử lại.',429)
-  sessions.set(token,{key,demo:!key,start:clock(),seen:clock(),active:new Set(),ai:null,calls:[]})
-  return {token,rev,data,username:account.username,canReset:account.canReset}
+  const saved=key&&profile?.loadAI(),ai=saved&&(saved.provider!=='custom'||saved.url===customURL)?saved:null
+  sessions.set(token,{key,demo:!key,start:clock(),seen:clock(),active:new Set(),ai,calls:[]})
+  const {key:hidden,...safe}=ai||{}
+  return {token,rev,data,...(ai?{ai:{...safe,hasKey:!!hidden}}:{}),username:account.username,canReset:account.canReset}
  }
  const profile=device?attachDevice(vault,device):null
  const gc=setInterval(sweep,30000);gc.unref()
@@ -157,8 +160,13 @@ export function createApp({dir=defaultDir(),clock=Date.now,fetcher=fetch,device,
    if(path==='logout'){revoke(token);return send(res,{ok:true})}
    if(path==='changes')return send(res,vault.commit(session.key,b.rev,b.changes,matchFiles(b,tail)))
    if(path==='backup')return download(res,vault.backup(session.key,b.rev))
-   if(path==='ai/config'){const config=configure(session,b,customURL);return send(res,config)}
-   if(path==='ai/disconnect'){disconnect(session);return send(res,{ok:true})}
+   if(path==='ai/config'){const config=configure(session,b,customURL);if(profile&&!session.demo)profile.saveAI(b.remember===true?{...session.ai,remember:true}:null);return send(res,{...config,remember:!!profile&&b.remember===true})}
+   if(path==='calendar'){
+    const text=await fetchCalendar(b.url,fetcher)
+    live()
+    return send(res,{text})
+   }
+   if(path==='ai/disconnect'){disconnect(session);if(!session.demo)profile?.saveAI(null);return send(res,{ok:true})}
    if(path==='summary'){
     const date=b.date||today()
     check(typeof date==='string'&&/^\d{4}-(0[1-9]|1[012])-\d\d$/.test(date)&&date<=today()&&Number.isFinite(Date.parse(date+'T12:00:00Z'))&&new Date(date+'T12:00:00Z').toISOString().slice(0,10)===date,'Chọn ngày hợp lệ trước hoặc trong hôm nay.')

@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict')
-const lib=['model','schedule','finance','docs','calc','office','dashboard'].map(k=>fs.readFileSync('frontend/'+k+'.js','utf8')).join('\n')
+const lib=['model','rules','schedule','finance','docs','calc','office','dashboard'].map(k=>fs.readFileSync('frontend/'+k+'.js','utf8')).join('\n')
 const spec=async()=>{
   const arr=validQuick(quickLocal(quickExample))
   assert.deepEqual(arr.map(x=>x.type),['income','expense','exam'])

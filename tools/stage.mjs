@@ -33,6 +33,7 @@ function replaceArea(a,b,str){
 swap("night=!night;paintTheme()", "night=!night;desk.appearance({night,season,flower});paintTheme()")
 swap("function applySeason(){", "function applySeason(){desk.appearance({night,season,flower});")
 
+swap("Khóa được giữ trong bộ nhớ máy chủ trong phiên này.","Khóa ghi nhớ được hệ điều hành mã hóa và không nằm trong bản sao lưu.")
 swap('</style>',read('desktop/client.css')+'</style>')
 swap('  token=r.token\n  enter(r.data','  token=r.token\n  connectAccount(r)\n  enter(r.data')
 swap("  status:async()=>","  profile:()=>call('status'),signin:async(path,username,password)=>begin(await call(path,{username,password})),\n  status:async()=>")
@@ -46,7 +47,7 @@ swap(" case 'login':return auth()",` case 'login':return auth()
 swap("  <hr>\${line('leave'",`  \${!session.demo?line('lock-planora','LockKeyhole','Khóa ngay'):''}
   <hr>\${line('leave'`)
 swap("\${button('leave',demo?",`<section class="configGroup"><h3>Planora · v\${desk.version}</h3>
- \${button('homepage-file','Thay trang chủ','Upload','popLine')}
+ \${button('homepage-file',activated?'Thay trang chủ':'Dùng trang chủ riêng (HTML)','Upload','popLine')}
  \${button('update-planora','Kiểm tra cập nhật','Download','popLine')}
  \${!demo?button('lock-planora','Khóa ngay','LockKeyhole','popLine'):''}</section>
  \${button('leave',demo?`)

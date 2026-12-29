@@ -21,17 +21,18 @@ function panorama(){
 function assistantOrb(){
  return `<span class="orbAI" aria-hidden="true"><svg viewBox="0 0 52 52" fill="none">${Array.from({length:10},(_,i)=>`<ellipse cx="26" cy="26" rx="23" ry="14" transform="rotate(${i*18} 26 26)" stroke="currentColor" stroke-width="1.2" opacity=".8"/>`).join('')}<path fill="currentColor" d="M26 16 Q27 25 36 26 Q27 27 26 36 Q25 27 16 26 Q25 25 26 16"/></svg></span>`
 }
+const allOn=d=>[...occurrencesIn(data.events,d,d),...feedEvents(d,d)].sort(order)
 function homeAgenda(){
- const t=today(),d=dayFocus||t,items=data.events.filter(e=>e.date===d).sort(order)
+ const t=today(),d=dayFocus||t,items=allOn(d)
  const start=plus(d,-dow(d))
  const week=Array.from({length:7},(_,i)=>{
-  const date=plus(start,i),ev=data.events.filter(x=>x.date===date)
-  return button('focusDay:'+date,`<small>${i===6?'CN':'T'+(i+2)}</small><b>${day(date)}</b><span>${ev.slice(0,3).map(e=>`<i style="--blip:${kindTint[e.type]}"></i>`).join('')}</span>`,'',(d===date?'chosen ':'')+(t===date?'present':''),`aria-label="${dateLong(date)}, ${ev.length} hoạt động" aria-pressed="${date===d}"`)
+  const date=plus(start,i),ev=allOn(date)
+  return button('focusDay:'+date,`<small>${i===6?'CN':'T'+(i+2)}</small><b>${day(date)}</b><span>${ev.slice(0,3).map(e=>`<i style="--blip:${e.color||kindTint[e.type]}"></i>`).join('')}</span>`,'',(d===date?'chosen ':'')+(t===date?'present':''),`aria-label="${dateLong(date)}, ${ev.length} hoạt động" aria-pressed="${date===d}"`)
  }).join('')
- const rows=items.map(e=>`<div class="runItem ${e.done?'done':''}" ${tintAttr(e.type)}>
+ const rows=items.map(e=>`<div class="runItem ${e.done?'done':''}" ${tintAttr(e.type,e.color)}>
  <time>${e.time||'Cả ngày'}</time><i></i>
- <button data-do="event:${e.id}"><b>${clean(e.name)}</b><small>${kinds[e.type]}${e.until?' · đến '+e.until:''}${e.priority==='high'?' · Ưu tiên':''}</small></button>
- <button class="tick" aria-label="${e.done?'Mở lại':'Hoàn thành'} ${clean(e.name)}" data-do="tick:${e.id}">${e.done?I('Check',13):''}</button>
+ <button data-do="${evAct(e)}"><b>${clean(e.name)}</b><small>${e.feed?clean(data.feeds.find(f=>f.id===e.feed).name):kinds[e.type]}${e.until?' · đến '+e.until:''}${e.priority==='high'?' · Ưu tiên':''}</small></button>
+ ${e.feed?'':`<button class="tick" aria-label="${e.done?'Mở lại':'Hoàn thành'} ${clean(e.name)}" data-do="tick:${evRef(e)}">${e.done?I('Check',13):''}</button>`}
  </div>`).join('')
  return `<div class="rowHead"><h3>${glyphHead('CalendarDays','Lịch trình','#3273e0')}</h3>${ib('snapday:'+d,'ArrowUpRight','Mở lịch trình','viewMore')}</div>
  <div class="spread weekNav"><b>${d===t?'Hôm nay':dayNames[dow(d)]}, ${compactDate(d)}</b><div class="row">${d===t?'':button('focusDay:'+t,'Hôm nay','','textbtn') }${ib('focusDay:'+plus(d,-7),'ChevronLeft','Tuần trước','flat') }${ib('focusDay:'+plus(d,7),'ChevronRight','Tuần sau','flat')}</div></div>
@@ -70,15 +71,15 @@ function recentNotes(){
  ${data.notes.slice(0,3).map(n=>`<button class="peekNote" data-do="note:${n.id}">${I(n.graphs.length?'Workflow':'FileText',17)}<span>${clean(n.name)}</span><small>${n.date===today()?'Hôm nay':compactDate(n.date)}</small></button>`).join('')||button('note','Viết ghi chú đầu tiên','Plus','plusLine')}`
 }
 function dashboard(){
- const t=today(),events=data.events.filter(x=>x.date===t&&!x.done),gs=data.goals.filter(g=>g.date.slice(0,4)===t.slice(0,4)).sort(order)
+ const t=today(),list=myWork(),events=list.filter(x=>x.date===t&&!x.done),gs=data.goals.map(g=>({...g,percent:goalPercent(data,g)})).filter(g=>g.date.slice(0,4)===t.slice(0,4)).sort(order)
  const s=stats(data,t),p=plan(s,aiResult?.ratio??data.budget.ratio,aiResult?.sequence)
- const future=data.events.filter(x=>!x.done&&x.date>t).sort(order).slice(0,3)
- const desc=events.length?`Bạn còn <b>${events.length} việc</b> cần hoàn thành hôm nay.`:data.events.some(x=>x.date===t)?'Bạn đã hoàn thành mọi việc hôm nay.':'Hôm nay bạn chưa có lịch.'
+ const future=list.filter(x=>!x.done&&x.date>t).slice(0,3)
+ const desc=events.length?`Bạn còn <b>${events.length} việc</b> cần hoàn thành hôm nay.`:list.some(x=>x.date===t)?'Bạn đã hoàn thành mọi việc hôm nay.':'Hôm nay bạn chưa có lịch.'
  const quickStatus=ai?.parse?'Câu nhập gửi tới '+clean(ai.provider):'Nhận diện trên máy'
  return `<div class="mainDeck">
  <section class="meadow" data-scene="${season}" data-bloom="${flower}">
   ${panorama()}<div class="solar"></div><canvas id="miniIsland" width="820" height="762" aria-hidden="true"></canvas>
-  <div class="morning"><div class="skyDate">${I('CalendarDays',16)}${dateLong(t)}, ${t.slice(0,4)}</div>
+  <div class="morning"><div class="skyDate">${I('CalendarDays',16)}${dateLong(t)}, ${t.slice(0,4)}${showLunar()?`<span class="moonDate">${I('Moon',13)} ${lunarText(t)} âm lịch${holidayOf(t)?' · '+holidayOf(t):''}</span>`:''}</div>
   <h1>Chào An<span>.</span></h1>
   <p>${desc}</p><div class="row">${button('newtodo','Thêm việc','Plus','btn inkBtn') }${button('note','Ghi chú mới','SquarePen','btn frostBtn')}</div></div>
   ${session.demo?button('settings','Dùng thử','','isDemo'):''}
@@ -93,8 +94,9 @@ function dashboard(){
  <section class="panel dayCard">${homeAgenda()}</section>
  <section class="panel monthCard">${overviewMoney(s,p)}</section>
  <div class="rightDeck"><section class="panel goalCard">${overviewGoals(gs)}</section><section class="panel recentCard">${recentNotes()}</section></div>
+ ${growthToday()}
  ${future.length?`<section class="panel nextDeck"><div class="rowHead"><h3>${glyphHead('CalendarClock','Sắp tới','#357dc7')}</h3>${button('nav:list','Tất cả công việc','ArrowRight','seeMore')}</div>
- <div class="comingGroup">${future.map(e=>`<button data-do="event:${e.id}" ${tintAttr(e.type)}><span>${I(kindIcons[e.type],18)}</span><div><b>${clean(e.name)}</b><small>${dateLong(e.date)} · ${e.time||'Cả ngày'}</small></div>${I('ChevronRight',15)}</button>`).join('')}</div></section>`:''}
+ <div class="comingGroup">${future.map(e=>`<button data-do="event:${evRef(e)}" ${tintAttr(e.type)}><span>${I(kindIcons[e.type],18)}</span><div><b>${clean(e.name)}</b><small>${dateLong(e.date)} · ${e.time||'Cả ngày'}</small></div>${I('ChevronRight',15)}</button>`).join('')}</div></section>`:''}
  </div>`
 }
 

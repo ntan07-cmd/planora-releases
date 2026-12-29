@@ -2,18 +2,18 @@
 /* Workspace navigation and commands */
 let dayFocus='',taskLayout='board',goalSlice='all',vaultType='all',showCash=true,wideAgenda=false
 let lastSection='',lastIndicator=null
-const labelsSmall={homebase:'Chính',cal:'Lịch',list:'Việc',goals:'Mục tiêu',finance:'Thu chi',notes:'Ghi chú',docs:'Tệp'}
+const labelsSmall={homebase:'Chính',cal:'Lịch',list:'Việc',goals:'Mục tiêu',growth:'Rèn',finance:'Thu chi',notes:'Ghi chú',docs:'Tệp'}
 const launchKinds=[
- ['newslot','Lịch làm việc','CalendarPlus','#477fee'],['newtodo','Công việc','ListChecks','#d67a3e'],['goal','Mục tiêu','Target','#895fce'],
+ ['newslot','Lịch làm việc','CalendarPlus','#477fee'],['newtodo','Công việc','ListChecks','#d67a3e'],['goal','Mục tiêu','Target','#895fce'],['habit','Thói quen','Flame','#d9603b'],
  ['txn:income','Khoản thu','TrendingUp','#159674'],['txn:expense','Khoản chi','ReceiptText','#df6747'],['note','Ghi chú','NotebookPen','#d19435'],
- ['newchart','Sơ đồ','Workflow','#3d8ab9'],['addfile','Tải tệp lên','Upload','#0d9aa0']
+ ['newchart','Sơ đồ','Workflow','#3d8ab9'],['cards','Thẻ ôn tập','GalleryHorizontalEnd','#7a68c9'],['addfile','Tải tệp lên','Upload','#0d9aa0']
 ]
 const circleIcon=(ico,color='var(--accent)',size=19)=>`<span class="accentGlyph" style="--chip:${color}">${I(ico,size)}</span>`
 const glyphHead=(i,title,color)=>`<span class="glyphTitle">${circleIcon(i,color)}${title}</span>`
 const cornerLink=(id,label)=>ib('nav:'+id,'ArrowUpRight',label,'viewMore')
 function notifier(){
  const t=today()
- return data.events.filter(x=>!x.done&&x.date<=plus(t,1)).sort(order)
+ return myWork().filter(x=>!x.done&&x.date<=plus(t,1))
 }
 function profileArt(){
  return `<svg viewBox="0 0 48 48" width="38" height="38" aria-hidden="true"><defs><linearGradient id="profileBg" x2="0" y2="1"><stop stop-color="#a0ded2"/><stop offset="1" stop-color="#f2f4be"/></linearGradient></defs>
@@ -28,6 +28,7 @@ function chromeHeader(){
   <button class="brand" data-do="nav:homebase" aria-label="Minh An">${logo}<b>Minh An</b></button>
   <nav aria-label="Khu vực cá nhân">${Object.entries(navItems).map(([k,[name,icon]])=>button('nav:'+k,`<span>${name}</span><small>${labelsSmall[k]}</small>`,icon,k===view?'active':'',`aria-label="${name}" title="${name}" ${k===view?'aria-current="page"':''}`)).join('')}</nav>
   <div class="commandBar">
+   ${focusPill()}
    ${button('search','<kbd>⌘ K</kbd>','Search','cmdSearch','title="Tìm nhanh (⌘ K)" aria-label="Tìm nhanh (⌘ K)"')}
    ${popTrigger('create',I('Plus'),'Tạo nhanh','fastNew')}
    <i></i>${themeBtn()}${popTrigger('bell',I('Bell')+(unread?'<b></b>':''),'Nhắc việc','alertKey')}
@@ -64,12 +65,13 @@ function togglePop(key,b){
  if(key==='create')box.innerHTML=`<h3>Tạo nhanh</h3><div class="newGrid">${launchKinds.map(([k,n,i,c])=>button(k,circleIcon(i,c)+n,'','newTile')).join('')}</div>`
  if(key==='profile')box.innerHTML=`<div class="accountInfo">${circleIcon('UserRound','var(--green)',22)}<div><b>Minh An</b><small>${session.demo?'Bản dùng thử · Dữ liệu mẫu':'Không gian cá nhân'}</small></div></div>
   ${line('settings','Settings2','Cài đặt') }${line('ai','Sparkles','Cấu hình trợ lý AI')}
+  ${line('prefs','BellRing','Nhắc việc và lịch')}
   ${!session.demo?line('export','Database','Sao lưu kèm tệp'):''}
   <hr>${line('leave','LogOut',session.demo?'Thoát bản dùng thử':'Đăng xuất','','danger')}`
  if(key==='bell'){
   let groups=[['Quá hạn',entries.filter(x=>x.date<t)],['Hôm nay',entries.filter(x=>x.date===t)],['Ngày mai',entries.filter(x=>x.date>t)]]
   box.innerHTML=`<div class="spread"><h3>Nhắc việc</h3><span class="countLabel">${entries.length}</span></div>
-   <div class="alertList">${groups.map(([title,arr])=>arr.length?`<div class="miniLabel">${title}</div>${arr.map(e=>line('event:'+e.id,kindIcons[e.type],clean(e.name),compactDate(e.date)+' · '+(e.time||'Cả ngày'))).join('')}`:'').join('')||nothing('BellRing','Bạn đã xử lý hết việc','Chưa có lịch nào cần nhắc đến hết ngày mai.')}</div>
+   <div class="alertList">${groups.map(([title,arr])=>arr.length?`<div class="miniLabel">${title}</div>${arr.map(e=>line('event:'+evRef(e),kindIcons[e.type],clean(e.name),compactDate(e.date)+' · '+(e.time||'Cả ngày'))).join('')}`:'').join('')||nothing('BellRing','Bạn đã xử lý hết việc','Chưa có lịch nào cần nhắc đến hết ngày mai.')}</div>
    <hr>${line('nav:cal','CalendarDays','Mở lịch trình')}`
  }
  $('.wnav').append(box)
@@ -97,28 +99,33 @@ function sectionHeading(){
   sub=dateLong(selected)+' · '+selected.slice(0,4)
   act=ib('agenda',wideAgenda?'PanelRightOpen':'PanelRightClose',wideAgenda?'Hiện chi tiết ngày':'Ẩn chi tiết ngày','agendaToggle')+primary('slot:'+selected,'Thêm lịch','CalendarPlus')
  }else if(view==='list'){
-  sub=data.events.filter(x=>!x.done&&x.date===today()).length+' việc cần làm hôm nay'
+  sub=myWork().filter(x=>!x.done&&x.date===today()).length+' việc cần làm hôm nay'
   act=primary('newtask','Thêm việc')
  }else if(view==='goals'){
   sub='Kế hoạch cá nhân trong năm'
   act=pager('year','Năm '+year)+primary('goal','Thêm mục tiêu')
+ }else if(view==='growth'){
+  ;[sub,act]=growthHeading()
  }else if(view==='finance'){
   sub='Thu chi, tiết kiệm và trả nợ'
-  act=pager('fmonth',monthTitle(finDate))+(month(finDate)!==month(today())?button('now','Tháng này'):'')+ib('budget','SlidersHorizontal','Quy tắc phân bổ')+primary('txn','Ghi thu chi')
+  act=pager('fmonth',monthTitle(finDate))+(month(finDate)!==month(today())?button('now','Tháng này'):'')+ib('statement','FileSpreadsheet','Nhập sao kê ngân hàng')+ib('budget','SlidersHorizontal','Quy tắc phân bổ')+primary('txn','Ghi thu chi')
  }else if(view==='notes'){
   sub='Ghi chép và sơ đồ'
-  act=button('newchart','Vẽ sơ đồ','Workflow')+primary('note','Viết mới','SquarePen')
+  act=button('noteTemplate','Dùng mẫu','LayoutList')+button('newchart','Vẽ sơ đồ','Workflow')+primary('note','Viết mới','SquarePen')
  }else if(view==='docs'){
   sub=data.docs.length+' tệp · '+sizeText(sum(data.docs,f=>f.size))
   act=button('folder','Thư mục mới','FolderPlus')+primary('upload','Tải tệp lên','Upload')
  }
- if(['cal','list','finance','goals','notes','docs'].includes(view))act=ib('assistantEntry','Sparkles','Trợ lý Planora')+act
+ if(['cal','list','finance','goals','growth','notes','docs'].includes(view))act=ib('assistantEntry','Sparkles','Trợ lý Planora')+act
  return `<div class="sectionTitle"><div class="row">${circleIcon(icon,'var(--accent)',24)}<div><h1>${name}</h1><p>${sub}</p></div></div><div class="row sectionActions">${act}</div></div>`
 }
 function settings(){
  const demo=session.demo
  dialog('Cài đặt',`<div class="profileLine">${circleIcon('UserRound','var(--green)',24)}<div><b>Minh An</b><small>${demo?'Đang dùng thử · Dữ liệu mẫu sẽ được xóa khi thoát':'Dữ liệu mã hóa trong trình duyệt này'}</small></div></div>
  <section class="configGroup"><h3>Giao diện</h3><div class="spread"><div class="row">${I(night?'Moon':'Sun')} Chế độ ${night?'tối':'sáng'}</div>${button('appearance',night?'Dùng giao diện sáng':'Dùng giao diện tối',night?'Sun':'Moon')}</div></section>
+ <section class="configGroup"><h3>Nhắc việc & lịch</h3>
+ ${button('prefs',`<span>Nhắc việc và ngày âm<small>${data.prefs.remind===false?'Đang tắt nhắc việc':'Nhắc trước '+(data.prefs.lead??10)+' phút · '+(showLunar()?'Hiện ngày âm':'Ẩn ngày âm')}</small></span>${I('ChevronRight',16)}`,'BellRing','popLine')}
+ ${button('calendars',`<span>Lịch liên kết<small>${data.feeds.length?data.feeds.length+' lịch đang theo dõi':'Google, Outlook, Apple và tệp .ics'}</small></span>${I('ChevronRight',16)}`,'CalendarRange','popLine')}</section>
  <section class="configGroup"><h3>Trợ lý & tài chính</h3>
  ${button('ai',`<span>Trợ lý AI<small>${ai?clean(ai.model):'Xử lý trên máy · Cấu hình API'}</small></span>${I('ChevronRight',16)}`,'Sparkles','popLine')}
  ${button('budget','<span>Quy tắc phân bổ<small>Chi tiêu, tiết kiệm và trả nợ</small></span>'+I('ChevronRight',16),'SlidersHorizontal','popLine')}</section>

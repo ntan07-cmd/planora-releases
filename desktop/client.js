@@ -1,8 +1,8 @@
-let islandProfile=null, profileName='', activated=false
+let islandProfile=null, profileName='', activated=false,known=false
 const desk=window.planora
 function accountName(){return session?.demo?'Khách':(profileName||'Planora')}
 function connectAccount(r){
- profileName=r.username||''
+ profileName=r.username||'';known=true
  if(!r.canReset) setTimeout(()=>toast('Chưa lưu được khóa khôi phục của máy. Hãy giữ mật khẩu và sao lưu.'),600)
 }
 async function desktopLogin(reset=false){
@@ -14,7 +14,7 @@ async function desktopLogin(reset=false){
  dialog(reset?'Đặt lại mật khẩu':create?'Tạo tài khoản':'Đăng nhập',
   (note?'<p>'+note+'</p>':'')+name+passwd(twice?'Mật khẩu mới':'Mật khẩu',twice)+(twice?input('confirm','Nhập lại mật khẩu','','password','required minlength="8" autocomplete="new-password"'):'')+
   `<button class="btn primary full" type="submit">${I('LockKeyhole',17)}${reset?'Xác minh và đặt lại':create?'Đăng ký':'Đăng nhập'}</button>${extra}`+
-  (!reset&&!!islandProfile?`<div class="demofoot">${button('demo','Dùng thử với dữ liệu mẫu','Play','btn full')}</div>`:''),
+  (!reset?`<div class="demofoot">${button('demo','Dùng thử với dữ liệu mẫu','Play','btn full')}</div>`:''),
   '',async f=>{
     if(twice&&f.pwd!==f.confirm)throw Error('Hai mật khẩu chưa khớp.')
     const user=needsName?f.username.trim():p.username
@@ -27,8 +27,10 @@ async function lockDesktop(){
  if(liveNote)await flushNote()
  if(busy)throw Error('Đang lưu. Vui lòng khóa lại sau giây lát.')
  if(document.querySelector('.studio[open],.worktop-dialog[open]')&&!confirm('Bản nháp trong trình biên tập có thể chưa lưu. Khóa ngay?'))return
- await backend.logout()
+ // The desktop side revokes every session, so a failed sign-out request must not keep the screen open.
+ await backend.logout().catch(()=>{})
  await desk.lock()
+ modal.close();root.replaceChildren()
  location.reload()
 }
 desk.onLock(()=>lockDesktop().catch(error))
@@ -58,13 +60,13 @@ function choosePage(){
 function windowsHome(){
  document.body.className='planora-home';document.title='Planora'
  paintTheme()
- root.innerHTML=`<main class="pl-shell"><header><div>${logo}Planora</div><div>${themeBtn()}${activated?button('login','Đăng nhập','LockKeyhole','btn primary'):''}</div></header>
- ${activated?'':`<section class="pl-welcome"><div class="pl-field"></div><div class="pl-art"><i></i><i></i><i></i><span>${logo}</span></div>
- <small>PLANORA &nbsp; / &nbsp; KHỞI TẠO</small>
- <h1>Trang chủ của bạn</h1>
- <p>Kéo và thả tệp HTML vào đây để bắt đầu.</p>
- <button data-do="homepage-file">${I('Upload',19)} Chọn tệp HTML</button>
- <div class="pl-tip">.html hoặc .htm &nbsp; · &nbsp; Tối đa 16 MiB</div>
+ root.innerHTML=`<main class="pl-shell"><header><div>${logo}Planora</div><div>${themeBtn()}${button('login',known?'Đăng nhập':'Bắt đầu','LockKeyhole','btn primary')}</div></header>
+ ${activated?'':`<section class="pl-welcome"><div class="pl-field"></div>
+ <div class="pl-copy"><h1>${known?'Chào mừng trở lại':'Một nơi cho mọi việc của bạn'}</h1>
+ <p>Lịch, công việc, tài chính, ghi chú và thói quen. Tất cả được mã hóa và nằm trên máy của bạn.</p>
+ <div class="pl-acts">${button('login',known?'Đăng nhập':'Tạo tài khoản','ArrowRight','pl-main')}${button('demo','Xem thử với dữ liệu mẫu','Play','pl-second')}</div>
+ <button class="pl-tip" data-do="homepage-file">${I('Upload',14)} Hoặc kéo thả tệp HTML để dùng trang chủ riêng</button></div>
+ <div class="pl-tiles" aria-hidden="true">${[['CalendarDays','#316ad2','Lịch có ngày âm','Lặp lại, nhắc việc, lịch Google'],['Wallet','#0b795f','Tiền bạc rõ ràng','Danh mục, ví, vay mượn'],['Flame','#c4532f','Giữ nhịp mỗi ngày','Thói quen và giờ tập trung'],['GalleryHorizontalEnd','#7a68c9','Nhớ lâu hơn','Thẻ ôn lặp lại ngắt quãng'],['NotebookPen','#a86017','Ghi chú liên kết','Mẫu, sơ đồ, tệp đính kèm'],['Sparkles','#12788f','Ghi bằng một câu','“Mai họp nhóm lúc 9h”']].map(([i,c,t,p])=>`<div style="--hue:${c}"><span>${I(i,20)}</span><b>${t}</b><small>${p}</small></div>`).join('')}</div>
  </section>`}</main>`
  syncHome()
 }
@@ -87,6 +89,7 @@ async function bootPlanora(){
  if(Object.hasOwn(seasons,prefs.season))season=prefs.season
  if(['apricot','peach'].includes(prefs.flower))flower=prefs.flower
  activated=await desk.hasHome()
+ known=await backend.status().catch(()=>false)
  if(activated)islandProfile=await desk.profile?.()
  homepage()
 }

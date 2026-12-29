@@ -82,11 +82,31 @@ function mountPad(){
  const first=data.notes.find(n=>n.pinned)||data.notes[0]
  openNote(first?.id,false,true)
 }
-function chooseNote(id,draw=false){
+const noteTemplates={
+ journal:['Nhật ký hôm nay','Coffee','Nhật ký',()=>'<h2>Hôm nay thế nào?</h2><p><br></p><h2>Ba điều đáng nhớ</h2><ul><li><br></li><li><br></li><li><br></li></ul><h2>Ngày mai</h2><p><br></p>'],
+ meeting:['Biên bản họp','Users','Họp',()=>'<p><b>Thời gian:</b> '+vnDate(today())+'</p><p><b>Thành phần:</b> </p><h2>Nội dung</h2><p><br></p><h2>Quyết định</h2><ul><li><br></li></ul><h2>Việc cần làm</h2><table><tr><td><b>Việc</b></td><td><b>Người phụ trách</b></td><td><b>Hạn</b></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>'],
+ lesson:['Bài học','GraduationCap','Học tập',()=>'<h2>Ý chính</h2><p><br></p><h2>Ví dụ</h2><p><br></p><h2>Thẻ ôn</h2><p>Câu hỏi :: Trả lời</p><h2>Còn chưa hiểu</h2><p><br></p>'],
+ project:['Kế hoạch dự án','Target','Dự án',()=>'<h2>Mục tiêu</h2><p><br></p><h2>Phạm vi</h2><p><br></p><h2>Các mốc</h2><table><tr><td><b>Mốc</b></td><td><b>Hạn</b></td><td><b>Trạng thái</b></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><h2>Rủi ro</h2><p><br></p>'],
+ book:['Ghi chép sách','BookOpen','Đọc sách',()=>'<p><b>Tác giả:</b> </p><h2>Ý tưởng lớn</h2><p><br></p><h2>Trích dẫn</h2><blockquote><br></blockquote><h2>Áp dụng</h2><p><br></p>'],
+ trip:['Chuyến đi','MapPin','Du lịch',()=>'<h2>Lịch trình</h2><p><br></p><h2>Đồ cần mang</h2><ul><li>Giấy tờ</li><li>Sạc điện thoại</li></ul><h2>Chi phí dự kiến</h2><p><br></p>']
+}
+function templateDialog(){
+ dialog('Chọn mẫu ghi chú',`<div class="templateGrid">${Object.entries(noteTemplates).map(([k,[n,i,tag]])=>button('template:'+k,`<b>${n}</b><small>${tag}</small>`,i,'newTile')).join('')}</div>`)
+}
+function useTemplate(key){
+ const [name,,tag,make]=noteTemplates[key],title=key==='journal'?'Nhật ký '+vnDate(today()):name
+ const old=key==='journal'&&data.notes.find(n=>n.name===title)
+ chooseNote(old?.id,false,old?null:{name:title,tag,html:make()})
+}
+// "[[Tên ghi chú]]" links notes by title, so links survive export and stay readable.
+const noteRefs=text=>[...new Set([...text.matchAll(/\[\[([^\[\]\n]{1,130})\]\]/g)].map(m=>m[1].trim()).filter(Boolean))]
+const plainNote=html=>{const t=document.createElement('template');t.innerHTML=html.replace(/<\/(?:p|div|li|h\d|tr|blockquote|pre)>|<br\s*\/?>/gi,'$&\n');return t.content.textContent}
+const sameTitle=(a,b)=>docSearch(a.trim())===docSearch(b.trim())
+function chooseNote(id,draw=false,seed=null){
  if(view!=='notes'){
   view='notes';noteFilter='all';noteQuery='';window.scrollTo({top:0,behavior:'instant'});render()
  }
- if(liveNote?.id!==id){stopNote();openNote(id,draw)}
+ if(liveNote?.id!==id||seed){stopNote();openNote(id,draw,false,seed)}
  $('.writer').classList.add('editing')
 }
 function noteTools(S,n,id){
@@ -207,10 +227,10 @@ async function pickFiles(cb,dropped){
  picker.$('input').onchange=e=>add([...e.target.files])
  if(dropped)await add(dropped)
 }
-function openNote(id,draw=false,noFocus=false){
+function openNote(id,draw=false,noFocus=false,seed=null){
  const mount=view==='notes'?$('.padMount'):null
- const n=structuredClone(data.notes.find(n=>n.id===id)||{id:uid(),name:'',html:'',graphs:[]})
- const S=studio(id?'Chỉnh sửa ghi chú':'Ghi chú mới',`${richTools()}<div class="paperWrap"><article class="paper"><input class="noteTitle" placeholder="Tiêu đề ghi chú" aria-label="Tiêu đề ghi chú" value="${clean(n.name)}" maxlength="130"><div class="rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung ghi chú" data-empty="Bắt đầu viết hoặc chèn sơ đồ…">${safeBody(n.html)}</div></article></div><div class="stFoot"><small id="wc"></small><div class="row">${cmd('attach','Gắn tệp','Paperclip') }${cmd('draw','Chèn sơ đồ','Workflow')}</div></div>`,'notestudio','Lưu ghi chú',tool('export','Download','Xuất văn bản HTML'),mount)
+ const n=structuredClone(data.notes.find(n=>n.id===id)||{id:uid(),name:'',html:'',graphs:[],...seed})
+ const S=studio(id?'Chỉnh sửa ghi chú':'Ghi chú mới',`${richTools()}<div class="paperWrap"><article class="paper"><input class="noteTitle" placeholder="Tiêu đề ghi chú" aria-label="Tiêu đề ghi chú" value="${clean(n.name)}" maxlength="130"><div class="rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung ghi chú" data-empty="Bắt đầu viết hoặc chèn sơ đồ…">${safeBody(n.html)}</div><div class="noteLinks"></div></article></div><div class="stFoot"><small id="wc"></small><div class="row">${cmd('makecards','Tạo thẻ ôn','GalleryHorizontalEnd')}${cmd('linknote','Liên kết','Link2')}${cmd('attach','Gắn tệp','Paperclip') }${cmd('draw','Chèn sơ đồ','Workflow')}</div></div>`,'notestudio','Lưu ghi chú',tool('export','Download','Xuất văn bản HTML'),mount)
  const editor=S.$('.rich'),command=richEditor(S,editor)
  const graphFiles=g=>[...new Set([...g.files,...g.nodes.flatMap(n=>n.files)])].map(id=>'<button type="button" data-attachment="'+id+'" class="attached">📎 '+clean(data.docs.find(f=>f.id===id)?.name||'Tệp đã gỡ')+'</button>').join('')
  const refresh=()=>{
@@ -256,6 +276,25 @@ function openNote(id,draw=false,noFocus=false){
   snap.summary=copy.textContent.trim().slice(0,1000)
   return snap
  }
+ if(seed)S.dirty=true
+ S.events.linknote=()=>{
+  const list=data.notes.filter(x=>x.id!==n.id),p=studio('Liên kết ghi chú',`<div class="picklist">${list.map(x=>`<button class="pickfile" data-tool="to:${x.id}">${I('FileText')}<span>${clean(x.name)}<small>${clean(x.tag||'Ghi chú')}</small></span></button>`).join('')||'<p>Chưa có ghi chú khác.</p>'}</div>`,'confirmbox','')
+  p.events.to=k=>{const x=data.notes.find(o=>o.id===k);p.close();command('insertText','[['+x.name.replace(/[\[\]]/g,'')+']] ');links()}
+ }
+ S.events.gonote=k=>act('note:'+k)
+ S.events.makenote=async k=>{await flushNote();chooseNote(undefined,false,{name:decodeURIComponent(k)})}
+ S.events.makecards=()=>{
+  const text=cardLines(plainNote(editor.innerHTML)).map(c=>c.name+' :: '+c.back).join('\n')
+  if(!text)throw Error('Viết ít nhất một dòng theo mẫu “câu hỏi :: trả lời”.')
+  cardsImport(text,getTitle().slice(0,80))
+ }
+ function links(){
+  const box=S.$('.noteLinks'),mine=noteRefs(editor.textContent),title=getTitle(),back=data.notes.filter(x=>x.id!==n.id&&noteRefs(plainNote(x.html)).some(r=>sameTitle(r,title)))
+  box.innerHTML=(mine.length?`<div><small>Liên kết đến</small>${mine.map(r=>{const x=data.notes.find(o=>sameTitle(o.name,r));return x?cmd('gonote:'+x.id,x.name,'FileText','linkChip'):cmd('makenote:'+encodeURIComponent(r),'Tạo “'+r+'”','Plus','linkChip new')}).join('')}</div>`:'')+(back.length?`<div><small>Được nhắc tới trong</small>${back.map(x=>cmd('gonote:'+x.id,x.name,'CornerDownRight','linkChip')).join('')}</div>`:'')
+ }
+ let linkTimer
+ editor.addEventListener('input',()=>{clearTimeout(linkTimer);linkTimer=setTimeout(links,350)})
+ links()
  if(mount)noteTools(S,n,id)
  else S.events.save=async()=>{
   const item=S.snapshot()

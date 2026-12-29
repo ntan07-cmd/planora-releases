@@ -1,0 +1,116 @@
+/* Categories, wallets, personal lending and bank statements */
+const walletKinds={cash:['Tiền mặt','Wallet'],bank:['Ngân hàng','Landmark'],ewallet:['Ví điện tử','Smartphone'],saving:['Tiết kiệm','PiggyBank']}
+const walletName=id=>wallets(data).find(w=>w.id===(id||mainWallet))?.name||'Ví chính'
+const pickCats=(value,label='Danh mục')=>select('cat',label,value||'',{'':'Tự nhận theo nội dung',...Object.fromEntries(categories(data).map(c=>[c.id,c.name]))})
+const catBadge=x=>{const c=categories(data).find(c=>c.id===catOf(x));return c?clean(c.name):'Khác'}
+function catsPanel(s){
+ const rows=spendByCat(data,s.current),total=sum(rows,r=>r.spent),planned=sum(rows,r=>r.limit||0),over=rows.filter(r=>r.limit&&r.spent>r.limit)
+ const shown=rows.sort((a,b)=>b.spent-a.spent||(b.limit||0)-(a.limit||0)),slices=shown.filter(r=>r.spent)
+ let at=0
+ const arcs=slices.map(r=>{const pct=100*r.spent/total,from=at;at+=pct;return `<circle cx="80" cy="80" r="64" pathLength="100" stroke="${r.color}" stroke-dasharray="${Math.max(.2,pct-(slices.length>1?.8:0))} 100" stroke-dashoffset="-${from}" transform="rotate(-90 80 80)"><title>${clean(r.name)} · ${money(r.spent)}</title></circle>`}).join('')
+ return `<div class="catsLayout">${card(glyphHead('ChartPie','Chi theo danh mục','#3f83d0'),`<div class="catRing"><svg viewBox="0 0 160 160" role="img" aria-label="Tỷ lệ chi theo danh mục"><circle class="base" cx="80" cy="80" r="64"/>${arcs}</svg><div><small>Tổng chi</small><strong>${money(total)}</strong>${planned?`<small>Ngân sách ${money(planned)}</small>`:''}</div></div>
+ <div class="ringLegend">${slices.slice(0,6).map(r=>`<span style="--dot:${r.color}">${clean(r.name)} <b>${Math.round(100*r.spent/total)}%</b></span>`).join('')||'<p class="sub">Ghi khoản chi đầu tiên để xem biểu đồ.</p>'}</div>${over.length?`<p class="warning">Vượt ngân sách: ${over.map(r=>clean(r.name)).join(', ')}.</p>`:''}`)}
+ ${card('Ngân sách từng danh mục',`<div class="catRows">${shown.map(r=>{const pct=r.limit?100*r.spent/r.limit:0;return `<button data-do="cat:${r.id}" style="--hue:${pct>100?'var(--red)':r.color}"><span class="catIcon">${I(r.icon,18)}</span><div><div class="spread"><b>${clean(r.name)}</b><span>${money(r.spent)}${r.limit?`<small> / ${money(r.limit)}</small>`:''}</span></div>${r.limit?meter(pct):''}<small>${r.limit?(pct>100?'Vượt '+money(r.spent-r.limit):'Còn '+money(r.limit-r.spent)):r.count?r.count+' khoản · Chưa đặt ngân sách':'Chưa đặt ngân sách'}</small></div></button>`}).join('')}</div>`,primary('cat','Danh mục mới'))}</div>`
+}
+function catForm(id){
+ const c=categories(data).find(x=>x.id===id)||{color:'#3f83d0',icon:'Shapes',limit:0},built=baseCats.some(b=>baseId(b[0])===id)
+ const icons=['Coffee','ShoppingBasket','Bike','House','ShoppingBag','HeartPulse','GraduationCap','Gamepad2','Users','Gift','Smartphone','Shapes','Dumbbell','Music','Film','Laptop','BriefcaseBusiness','Leaf']
+ dialog(id?'Sửa danh mục':'Danh mục mới',titleInput(c.name,'Tên danh mục')+cashInput('limit','Ngân sách mỗi tháng, nhập 0 nếu không giới hạn',c.limit||0,0)+
+ `<div class="field"><span>Biểu tượng</span><div class="iconPick">${icons.map(n=>`<label><input type="radio" name="icon" value="${n}" aria-label="${n}" ${n===c.icon?'checked':''}><i>${I(n,18)}</i></label>`).join('')}</div></div>`+input('color','Màu',c.color,'color'),'Lưu',f=>updateOne('cats',{id:id||uid(),name:f.name.trim(),icon:f.icon||'Shapes',color:f.color,limit:+f.limit,date:c.date||today()},'Đã lưu danh mục'),
+ id&&!built?deleteBtn('cats',id):'')
+}
+function walletsPanel(){
+ const rows=wallets(data)
+ return `<div class="walletGrid">${rows.map(w=>`<button class="walletCard" data-do="wallet:${w.id}" style="--hue:${w.color||'#15916a'}"><span>${I(walletKinds[w.kind]?.[1]||'Wallet',20)}${walletKinds[w.kind]?.[0]||'Ví'}</span><b>${clean(w.name)}</b><strong>${money(w.balance)}</strong></button>`).join('')}
+ <button class="walletCard add" data-do="wallet">${I('Plus',22)}<b>Thêm ví</b><small>Tài khoản ngân hàng, ví điện tử, tiền mặt</small></button></div>
+ ${card(glyphHead('ArrowLeftRight','Chuyển giữa các ví','#8a6ccb'),data.transactions.filter(x=>x.type==='transfer').slice(-12).reverse().map(x=>`<button data-do="editTxn:${x.id}" class="fileline"><span class="tile">${I('ArrowLeftRight')}</span><div><b>${clean(walletName(x.wallet))} → ${clean(walletName(x.to))}</b><small>${vnDate(x.date)} · ${clean(x.name)}</small></div><b>${money(x.amount)}</b>${I('ChevronRight',16)}</button>`).join('')||nothing('ArrowLeftRight',rows.length>1?'Chưa có lần chuyển nào':'Thêm ví thứ hai để chuyển tiền qua lại'),rows.length>1?primary('txn:transfer','Chuyển tiền','ArrowLeftRight'):'')}`
+}
+function walletForm(id){
+ const w=wallets(data).find(x=>x.id===id)||{kind:'bank',color:habitHues[(data.wallets.length+2)%habitHues.length]}
+ const used=data.transactions.some(x=>x.wallet===id||x.to===id)
+ dialog(id?'Sửa ví':'Ví mới',titleInput(w.name,'Tên ví')+grid(select('kind','Loại',w.kind,Object.fromEntries(Object.entries(walletKinds).map(([k,[n]])=>[k,n]))),input('color','Màu',w.color||'#15916a','color'))+(id?`<p>Số dư hiện tại <b>${money(w.balance)}</b></p>`+(used&&id!==mainWallet?'<small>Ví đã có giao dịch nên không thể xóa. Hãy chuyển các giao dịch sang ví khác trước.</small>':''):cashInput('start','Số dư đang có',0,0)),'Lưu ví',f=>{
+  const item={id:id||uid(),name:f.name.trim(),kind:f.kind,color:f.color,date:w.date||today()}
+  return update(d=>{
+   const i=d.wallets.findIndex(x=>x.id===item.id)
+   if(i<0)d.wallets.push(item);else d.wallets[i]=item
+   if(+f.start)d.transactions.push({id:uid(),type:'opening',name:'Số dư ban đầu · '+item.name,date:today(),amount:+f.start,wallet:item.id})
+  },'Đã lưu ví')
+ },id&&!used&&id!==mainWallet?deleteBtn('wallets',id):'')
+}
+function loansPanel(){
+ const rows=people(data),owed=sum(rows,p=>Math.max(0,p.owed)),owe=sum(rows,p=>Math.max(0,p.owe)),open=rows.filter(p=>p.owed>0||p.owe>0),closed=rows.filter(p=>p.owed<=0&&p.owe<=0)
+ const row=p=>`<div class="loanRow"><span class="avatar">${clean([...p.name.trim()][0]?.toUpperCase()||'?')}</span><div><b>${clean(p.name)}</b><small>${p.items.length} giao dịch · Gần nhất ${vnDate(p.date)}</small></div>
+ ${p.owed>0?`<div class="loanSum good"><b>${money(p.owed)}</b><small>Nợ bạn</small></div>${button('loan:collect:'+encodeURIComponent(p.name),'Đã nhận lại','ArrowDownLeft')}`:''}
+ ${p.owe>0?`<div class="loanSum bad"><b>${money(p.owe)}</b><small>Bạn nợ</small></div>${button('loan:giveback:'+encodeURIComponent(p.name),'Đã trả','ArrowUpRight')}`:''}</div>`
+ return `<div class="metrics pair loanTotals">${metric('Người khác nợ bạn',owed,'ArrowDownLeft')}${metric('Bạn đang nợ',owe,'ArrowUpRight')}</div>
+ ${card('Sổ vay mượn',open.map(row).join('')||nothing('HandCoins','Không còn khoản vay mượn nào','Ghi nhanh bằng câu như “cho Hùng vay 500k” hoặc “mượn Nam 200k”.'),`<div class="row">${button('loan:lend','Cho vay','ArrowUpRight')}${primary('loan:borrow','Đi mượn')}</div>`)}
+ ${closed.length?`<p class="sub">Đã xong: ${closed.map(p=>clean(p.name)).join(', ')}</p>`:''}`
+}
+
+/* Statements stay in memory until the user confirms the preview. */
+async function firstSheet(file){
+ if(file.size>16*1024*1024)throw Error('Tệp sao kê tối đa 16 MiB.')
+ if(!/\.xlsx$/i.test(file.name)){
+  const bytes=await file.arrayBuffer()
+  let text=new TextDecoder().decode(bytes)
+  if(text.includes('\uFFFD'))text=new TextDecoder('windows-1258').decode(bytes)
+  text=text.replace(/^\uFEFF/,'')
+  const head=text.slice(0,5000),delim=['\t',';',',','|'].map(d=>[d,head.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0]
+  return parseDelimited(text,delim)
+ }
+ const zip=await officeZip(file),rels=await readPart(zip,'xl/_rels/workbook.xml.rels'),book=await readPart(zip,'xl/workbook.xml')
+ const sheet=tags(book,'sheet')[0],rid=sheet?.getAttribute('r:id')
+ const target=tags(rels,'Relationship').find(r=>r.getAttribute('Id')===rid)?.getAttribute('Target')
+ if(!target)throw Error('Không đọc được trang tính đầu tiên.')
+ const doc=await readPart(zip,target.startsWith('/')?target.slice(1):'xl/'+target),strings=zip.file('xl/sharedStrings.xml')?tags(await readPart(zip,'xl/sharedStrings.xml'),'si').map(n=>tags(n,'t').map(t=>t.textContent).join('')):[]
+ const rows=[]
+ for(const r of tags(doc,'row')){
+  if(rows.length>20000)throw Error('Sao kê có quá nhiều dòng. Hãy chia nhỏ theo tháng.')
+  const row=[]
+  for(const c of tags(r,'c')){
+   const i=colIndex(c.getAttribute('r')||'A1'),v=tags(c,'v')[0]?.textContent??''
+   if(i<200)row[i]=c.getAttribute('t')==='s'?strings[+v]??'':c.getAttribute('t')==='inlineStr'?tags(c,'t').map(t=>t.textContent).join(''):/e/i.test(v)?String(Number(v)):v
+  }
+  rows.push(Array.from(row,v=>v??''))
+ }
+ return rows
+}
+function chooseStatement(){
+ const el=document.createElement('input')
+ el.type='file';el.accept='.csv,.tsv,.txt,.xlsx'
+ el.onchange=async()=>{
+  const s=session
+  try{
+   const rows=(await firstSheet(el.files[0])).filter(r=>r.some(c=>String(c).trim()))
+   if(session===s)statementDialog(rows)
+  }catch(e){error(e)}
+ }
+ el.click()
+}
+function statementDialog(rows){
+ if(rows.length<2)throw Error('Tệp chưa có dòng giao dịch nào.')
+ const map=statementColumns(rows),width=Math.max(...rows.slice(0,50).map(r=>r.length)),head=rows[Math.max(0,map.header)]
+ const opts={'-1':'Không có',...Object.fromEntries(Array.from({length:width},(_,i)=>['c'+i,(String(head[i]||'').trim()||'Cột '+colName(i)).slice(0,40)]))},key=n=>n<0?'-1':'c'+n
+ dialog('Nhập sao kê ngân hàng',`<p>Kiểm tra cột Planora đã nhận ra. Dữ liệu chỉ đọc trên máy này.</p>`+grid(select('cDate','Ngày',key(map.date),opts),select('cName','Nội dung',key(map.name),opts))+`<div class="three">${select('cDebit','Tiền ra',key(map.debit),opts)}${select('cCredit','Tiền vào',key(map.credit),opts)}${select('cAmount','Hoặc một cột số tiền',key(map.amount),opts)}</div>`+select('wallet','Ghi vào ví',mainWallet,Object.fromEntries(wallets(data).map(w=>[w.id,w.name])))+'<div id="statementRows"></div>','Nhập giao dịch',async f=>{
+  const list=pick().filter(x=>!x.dup)
+  if(!list.length)throw Error('Không có giao dịch mới để nhập.')
+  if(list.length>5000)throw Error('Nhập tối đa 5.000 giao dịch mỗi lần.')
+  finDate=first(list.map(x=>x.date).sort().at(-1));finTab='log';chosenDay='';view='finance'
+  await update(d=>d.transactions.push(...list.map(({dup,...x})=>({id:uid(),...x,...(f.wallet===mainWallet?{}:{wallet:f.wallet})}))),'Đã nhập '+list.length+' giao dịch')
+ },'','statementBox')
+ const form=$('#form'),col=n=>form.elements[n].value==='-1'?-1:+form.elements[n].value.slice(1)
+ function pick(){
+  const seen=new Map()
+  for(const x of data.transactions){const k=[x.date,x.amount,plainText(x.name)].join('|');seen.set(k,(seen.get(k)||0)+1)}
+  return statementItems(rows,{header:map.header,date:col('cDate'),name:col('cName'),debit:col('cDebit'),credit:col('cCredit'),amount:col('cAmount')}).filter(x=>x.date<=today()).map(x=>{
+   const k=[x.date,x.amount,plainText(x.name)].join('|'),n=seen.get(k)||0
+   if(n)seen.set(k,n-1)
+   return {...x,dup:n>0}
+  })
+ }
+ function preview(){
+  const list=pick(),fresh=list.filter(x=>!x.dup)
+  $('#statementRows').innerHTML=list.length?`<div class="spread"><b>${fresh.length} giao dịch mới</b><small>${list.length-fresh.length?list.length-fresh.length+' khoản đã có, sẽ bỏ qua · ':''}Vào ${money(sum(fresh.filter(x=>x.type==='income')))} · Ra ${money(sum(fresh.filter(x=>x.type==='expense')))}</small></div><div class="statementList">${list.slice(0,40).map(x=>`<div class="${x.dup?'dup':''}"><small>${compactDate(x.date)}</small><span>${clean(x.name)}<small>${x.dup?'Đã có':x.type==='expense'?catBadge(x):'Thu nhập'}</small></span><b class="${x.type==='income'?'good':''}">${x.type==='income'?'+':'−'}${money(x.amount)}</b></div>`).join('')}</div>${list.length>40?'<small>Đang hiện 40 dòng đầu.</small>':''}`:'<p class="warning">Chưa đọc được giao dịch. Hãy chọn lại cột ngày và số tiền.</p>'
+ }
+ form.addEventListener('change',preview);preview()
+}

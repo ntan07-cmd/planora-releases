@@ -22,3 +22,9 @@ export function bindWindowSession(ses,window,local,secret,exiting){
  })
  return current
 }
+
+// Locking and signing out reload the page to drop everything it holds in memory.
+// Every other navigation started by the page stays blocked.
+export function stayHome(contents,local){
+ contents.on('will-navigate',e=>{if(e.url!==local)e.preventDefault()})
+}

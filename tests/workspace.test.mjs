@@ -6,7 +6,7 @@ import {today,emptyData} from '../server/shared.mjs'
 import {validate} from '../server/validation.mjs'
 import {planWorkspace,localActions,needsWorkspace} from '../server/workspace.mjs'
 const read=p=>readFileSync(p,'utf8')
-const code=['model','docs','dashboard','schedule','finance','diagram','files','office','actions'].map(k=>read('frontend/'+k+'.js')).join('\n')
+const code=['model','rules','docs','dashboard','schedule','finance','diagram','files','office','actions'].map(k=>read('frontend/'+k+'.js')).join('\n')
 const dom=new JSDOM('')
 const run=new Function('DOMParser','XMLSerializer','document','clean',read('assets/vendor.js')+'\n'+code+`
  return {stage:(actions,d,dir='personal')=>{data=d;return stageActions(actions,d,today(),dir)},actionDocument,readPart,officeZip,tags}`)(dom.window.DOMParser,dom.window.XMLSerializer,dom.window.document,v=>v.replaceAll('<','&lt;'))

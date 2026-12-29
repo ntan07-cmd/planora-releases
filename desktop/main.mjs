@@ -1,7 +1,8 @@
-import {bindWindowSession} from './window-session.mjs'
+import {bindWindowSession,stayHome} from './window-session.mjs'
 import {applyUpdate} from './update.mjs'
 import {progressWindow} from './progress.mjs'
-import {app,BrowserWindow,Menu,Tray,nativeImage,ipcMain,WebContentsView,session,protocol,dialog,safeStorage,shell} from 'electron'
+import {createAlerts} from './alerts.mjs'
+import {app,BrowserWindow,Menu,Tray,Notification,globalShortcut,powerMonitor,nativeImage,ipcMain,WebContentsView,session,protocol,dialog,safeStorage,shell} from 'electron'
 import {createApp} from '../server/index.mjs'
 import {storage} from './data.mjs'
 import {channelInfo,paths} from './channels.mjs'
@@ -29,6 +30,17 @@ const icon=join(appDir,'icon.png')
 let tray,main,server,store,homeView,local,exit=false,saving,checking=false,noticed='',wantHome=false
 const onError=e=>dialog.showErrorBox(productName,e.message||'Không thể hoàn tất thao tác.')
 let live=()=>null
+const quickKey='CommandOrControl+Shift+Space',shown=new Set()
+const alerts=createAlerts({notify({title,body,open}){
+ if(!Notification.isSupported())return
+ const n=new Notification({title,body,icon:win?icon:undefined})
+ // Keep a reference until it closes, otherwise the click handler can be collected.
+ shown.add(n)
+ n.on('click',()=>{shown.delete(n);show();if(open)live()?.send('planora:open',open)})
+ n.on('close',()=>shown.delete(n))
+ n.show()
+}})
+function capture(){show();live()?.send('planora:capture')}
 function show(){
  if(!live())return
  if(main.isMinimized())main.restore()
@@ -54,7 +66,6 @@ function forbid(ses){
 }
 function restrict(wc){
  wc.setWindowOpenHandler(()=>({action:'deny'}))
- wc.on('will-navigate',e=>e.preventDefault())
  wc.on('will-attach-webview',e=>e.preventDefault())
 }
 const start='planora-home://local/index.html'
@@ -66,6 +77,7 @@ async function renderHome(){
  const view=new WebContentsView({webPreferences:{...security,session:guest}})
  homeView=view
  restrict(view.webContents)
+ view.webContents.on('will-navigate',e=>e.preventDefault())
  view.webContents.on('will-frame-navigate',e=>e.preventDefault())
  main.contentView.addChildView(view)
  position()
@@ -178,7 +190,7 @@ async function quit(){
 }
 function menus(){
  const lock=()=>{show();live()?.send('planora:lock')}
- const menu=[{label:'Mở '+productName,click:show},{label:'Khóa ngay',accelerator:'CmdOrCtrl+Shift+L',click:lock},
+ const menu=[{label:'Mở '+productName,click:show},{label:'Ghi nhanh…',click:capture},{label:'Khóa ngay',accelerator:'CmdOrCtrl+Shift+L',click:lock},
   {type:'separator'},{label:'Kiểm tra cập nhật…',click:()=>{show();check(true)}},
   {label:'Sao lưu trên máy',click:async()=>{if(updating)return;try{show();if(await prepare())await shell.openPath(await store.snapshot())}catch{onError(Error('Không thể sao lưu.'))}}},
   {type:'separator'},{label:'Đăng xuất và thoát',accelerator:'CmdOrCtrl+Q',click:quit}]
@@ -193,6 +205,7 @@ function verify(){
  const helper=join(appDir,'native',win?'verify.exe':'verify')
  return new Promise(resolve=>execFile(helper,[],{windowsHide:false,timeout:125000},e=>resolve(!e)))
 }
+const loginArgs=win?{args:['--hidden']}:{}
 async function boot(){
  store=storage(dir)
  if(channel==='dev'&&!store.hasHome())store.install(readFileSync(join(appDir,'demo.html'),'utf8'))
@@ -219,6 +232,7 @@ async function boot(){
  main.once('closed',()=>{
   main=null
   live=()=>null
+  alerts.stop()
   saving?.(false)
   hideHome()
   if(!exit)app.quit()
@@ -227,6 +241,7 @@ async function boot(){
   main.on('page-title-updated',(e,title)=>{e.preventDefault();main.setTitle(productName+' · '+title)})
  }
  restrict(main.webContents)
+ stayHome(main.webContents,local)
  main.webContents.on('render-process-gone',()=>{server.lock();hideHome();if(live())main.loadURL(local).catch(e=>{if(live())onError(e)})})
  main.on('resize',position)
  main.on('close',e=>{if(!exit){e.preventDefault();main.hide()}})
@@ -240,7 +255,28 @@ async function boot(){
   if(typeof night==='boolean'&&['spring','summer','autumn','winter'].includes(season)&&['apricot','peach'].includes(flower))
    writeFileSync(skinPath,JSON.stringify({night,season,flower}),{mode:0o600})
  })
- guard('lock',()=>{server.lock();return true})
+ guard('lock',()=>{alerts.lock();server.lock();return true})
+ guard('alerts',list=>alerts.set(list))
+ const optionPath=join(dir,'desktop.json')
+ let options={shortcut:false}
+ try{options.shortcut=JSON.parse(readFileSync(optionPath,'utf8')).shortcut===true}catch{}
+ const bindShortcut=on=>{
+  globalShortcut.unregister(quickKey)
+  return !on||globalShortcut.register(quickKey,capture)
+ }
+ bindShortcut(options.shortcut)
+ guard('options',value=>{
+  if(value!==undefined){
+   if(typeof value?.shortcut!=='boolean'||typeof value.startup!=='boolean')throw Error('Cài đặt không hợp lệ.')
+   if(!bindShortcut(value.shortcut)){bindShortcut(options.shortcut);throw Error('Tổ hợp phím đang được ứng dụng khác dùng.')}
+   if(app.getLoginItemSettings(loginArgs).openAtLogin!==value.startup)app.setLoginItemSettings({openAtLogin:value.startup,...loginArgs})
+   options={shortcut:value.shortcut}
+   writeFileSync(optionPath,JSON.stringify(options),{mode:0o600})
+  }
+  return {shortcut:options.shortcut,startup:app.getLoginItemSettings(loginArgs).openAtLogin}
+ })
+ powerMonitor.on('resume',alerts.wake)
+ powerMonitor.on('unlock-screen',alerts.wake)
  guard('saved',ok=>saving?.(ok))
  guard('view',v=>{wantHome=v===true;return renderHome()})
  guard('hasHome',()=>store.hasHome())
@@ -257,7 +293,11 @@ async function boot(){
  await main.loadURL(local)
  if(!live())return
  writeFileSync(marker,'ok',{mode:0o600})
- show()
+ const quietStart=win?process.argv.includes('--hidden'):app.getLoginItemSettings().wasOpenedAtLogin
+ if(!quietStart)show()
+ const daily=()=>store.daily().catch(()=>{})
+ daily()
+ setInterval(daily,3600000).unref()
  if(channel==='dev')return
  setTimeout(()=>check(false),25000).unref()
  setInterval(()=>check(false),6*3600000).unref()
@@ -267,6 +307,6 @@ else{
  protocol.registerSchemesAsPrivileged([{scheme:'planora-home',privileges:{standard:true,secure:true}}])
  app.on('second-instance',show)
  app.on('activate',show)
- app.on('before-quit',event=>{if(updating&&!exit){event.preventDefault();return}exit=true;server?.lock();server?.close()})
+ app.on('before-quit',event=>{if(updating&&!exit){event.preventDefault();return}exit=true;alerts.stop();globalShortcut.unregisterAll();server?.lock();server?.close()})
  app.whenReady().then(boot).catch(e=>{if(!exit)onError(e);exit=true;app.quit()})
 }

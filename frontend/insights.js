@@ -11,7 +11,7 @@ function peakArt(){
 }
 function flowChart(s){
  const diffs=new Map()
- for(let x of s.current)diffs.set(x.date,(diffs.get(x.date)||0)+(positive(x)?x.amount:-x.amount))
+ for(let x of s.current)diffs.set(x.date,(diffs.get(x.date)||0)+flow(x))
  const values=[]
  let total=s.cash
  for(let d=s.cut;month(d)===s.m;d=plus(d,-1)){

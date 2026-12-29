@@ -1,6 +1,6 @@
 global.document={addEventListener(){}}
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const files=['model','schedule','finance','diagram']
+const files=['model','rules','schedule','finance','diagram']
 const lib=files.map(k=>fs.readFileSync('frontend/'+k+'.js','utf8')).join('\n')
 const spec=async()=>{
   assert.equal(end('2028-02-09'),'2028-02-29');assert.equal(shift('2026-12-23',1),'2027-01-01')

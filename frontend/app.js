@@ -3,11 +3,24 @@ async function act(action,b,e){
  let [op,id,ref]=action.split(':')
  if(op==='menuPop')return togglePop(id,b)
  if(session)hidePop()
- if(liveNote&&['assistantEntry','nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance'].includes(op)){
+ if(liveNote&&['assistantEntry','nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance','habit','cards','growTab','focusOn','statement','noteTemplate','cardsAdd','reviewNote'].includes(op)){
   await flushNote()
-  if(['leave','nav','addfile'].includes(op))stopNote()
+  if(['leave','nav','addfile','cards','growTab','focusOn','statement'].includes(op))stopNote()
  }
+ if(session&&growOps.has(op))return growAct(op,id,ref)
+ if(session&&calendarOps.has(op))return calendarAct(op,id,ref,action)
  switch(op){
+ case 'undoLast':return undoLast()
+ case 'cat':return catForm(id)
+ case 'wallet':return walletForm(id)
+ case 'loan':finDate=first(today());return txnForm(id,'','',{who:decodeURIComponent(ref||'')})
+ case 'saveFor':finDate=first(today());return txnForm('save','','',{goal:id})
+ case 'statement':return chooseStatement()
+ case 'noteTemplate':return templateDialog()
+ case 'template':closeModal();return useTemplate(id)
+ case 'dropEvent':return dropEvent(id,ref)
+ case 'stepTick':return update(d=>{const s=d.events.find(e=>e.id===id).steps[+ref];s.done=!s.done},'Đã cập nhật việc con')
+ case 'goalStep':return update(d=>{const s=d.goals.find(e=>e.id===id).steps[+ref];s.done=!s.done},'Đã cập nhật bước')
  case 'appearance':setTheme();return settings()
  case 'focusDay':dayFocus=id;$('.dayCard').innerHTML=homeAgenda();return
  case 'cashDay':finTab='log';chosenDay=id;window.scrollTo({top:0,behavior:'instant'});break
@@ -24,6 +37,7 @@ async function act(action,b,e){
  case 'found':
   closeModal()
   if(id==='open'){stopNote();view='docs'}
+  if(id==='fintab'){stopNote();view='finance';finDate=first(today())}
   return act(action.slice(6),b,e)
  case 'step':return update(d=>{const g=d.goals.find(x=>x.id===id);g.percent=Math.max(0,Math.min(100,g.percent+Number(ref)))},'Đã cập nhật tiến độ')
  case 'docLayout':docLayout=id;break
@@ -34,7 +48,7 @@ async function act(action,b,e){
  case 'assistantEntry':return assistantEntry()
  case 'quick':return quickAdd()
  case 'quickundo':return undoQuick()
- case 'example':if(!quickBusy){$('#quick').value=$('#quick').value===workspaceExample?quickExample:workspaceExample;$('#quick').focus({preventScroll:true})}return
+ case 'example':if(!quickBusy){$('#quick').value=$('#quick').value===workspaceExample?growExample:$('#quick').value===growExample?quickExample:workspaceExample;$('#quick').focus({preventScroll:true})}return
  case 'newchart':return chooseNote(undefined,true)
  case 'notefilter':noteFilter=id;$$('[data-do^="notefilter:"]').forEach(t=>{t.classList.toggle('active',t===b);t.setAttribute('aria-pressed',String(t===b))});return syncShelf()
  case 'note':return chooseNote(id)
@@ -63,15 +77,16 @@ async function act(action,b,e){
  case 'select':
   if(id===lastPick&&Date.now()-pickedAt<420){lastPick='';return planSlot(id)}
   selected=lastPick=id;pickedAt=Date.now();break
- case 'event':case 'newtask':return eventForm(id)
- case 'tick':return update(d=>{let e=d.events.find(e=>e.id===id);e.done=!e.done},'Đã cập nhật trạng thái')
+ case 'event':return eventForm(id,undefined,undefined,undefined,ref)
+ case 'newtask':return eventForm()
+ case 'tick':return tickEvent(id,ref)
  case 'status':status=id;break
  case 'year':year+=+id;goalSlice='all';break
  case 'goal':if(!id&&view!=='goals')year=+today().slice(0,4);return goalForm(id)
  case 'delete':return removeOne(id,ref)
  case 'fmonth':chosenDay='';if(id==='1'&&finDate>=first(today()))return toast('Chỉ xem các tháng đã bắt đầu.');finDate=shift(finDate,+id);break
  case 'now':finDate=first(today());break
- case 'fintab':finTab=id;chosenDay='';break
+ case 'fintab':if(view!=='finance'){stopNote();view='finance';window.scrollTo({top:0,behavior:'instant'})}finTab=id;chosenDay='';break
  case 'chooseDay':chosenDay=chosenDay===id?'':id;break
  case 'debt':return moneySource('debts',id)
  case 'bill':return moneySource('bills',id)
@@ -134,6 +149,9 @@ $('#backup').onchange=e=>{
 window.addEventListener('dragover',e=>{e.preventDefault();$('.dropzone')?.classList.add('drag')})
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('.dropzone')?.classList.remove('drag')})
 window.addEventListener('drop',e=>{e.preventDefault();$('.dropzone')?.classList.remove('drag');if(!document.querySelector('dialog[open]'))upload([...e.dataTransfer.files]).catch(error)})
+document.addEventListener('keydown',e=>{
+ if(session&&lastChange&&(e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!document.querySelector('dialog[open]')&&!e.target.closest('[contenteditable],textarea,input')){e.preventDefault();undoLast().catch(error)}
+})
 let lastDay=today()
 setInterval(()=>{
  if(view==='cal'&&$('.clockline'))$('.clockline').style.top=clockMinutes(vnClock.format(new Date()))+'px'

@@ -1,5 +1,5 @@
 let timer,onSend,objectURL
-function toast(text){let t=$('#toast');t.textContent=text;t.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('show'),3200)}
+function toast(text,undo=false){let t=$('#toast');t.textContent=text;if(undo)t.insertAdjacentHTML('beforeend',button('undoLast','Hoàn tác','Undo2','toastUndo'));t.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('show'),undo?7000:3200)}
 function error(e){
  let msg=e.name==='OperationError'?'Mật khẩu không đúng hoặc dữ liệu bị hỏng.':e.message||'Chưa thể hoàn tất thao tác.'
  if(modal.open&&$('#err'))$('#err').textContent=msg;else toast(msg)
@@ -12,7 +12,7 @@ function closeModal(){
 function dialog(title,content,submit='',callback,extra='',cls=''){
  closeModal();modal.className=cls
  modal.innerHTML=`<div class="spread modalhd"><h2 id="mtitle">${title}</h2>${ib('close','X','Đóng','flat')}</div><form id="form">${content}<div id="err" role="alert"></div>${submit?`<div class="actions formend">${extra}<button type="submit" class="btn primary">${submit}</button></div>`:''}</form>`
- onSend=callback;modal.showModal();modal.querySelector('input:not([type=checkbox]):not([type=range])')?.focus()
+ onSend=callback;modal.showModal();(modal.querySelector('[data-first]')||modal.querySelector('input:not([type=checkbox]):not([type=range])'))?.focus()
 }
 const input=(name,label,value='',type='text',attr='required')=>`<label>${label}<input name="${name}" type="${type}" value="${clean(value)}" ${attr}></label>`
 const select=(name,label,val,opts,attr='')=>`<label>${label}<select name="${name}" ${attr}>${Object.entries(opts).map(([v,t])=>`<option value="${clean(v)}" ${val===v?'selected':''}>${clean(t)}</option>`).join('')}</select></label>`
@@ -31,7 +31,7 @@ async function removeOne(key,id){
  let item=data[key].find(x=>x.id===id)
  if(key==='folders'&&[...data.docs,...data.folders].some(o=>o.parent===id))throw Error('Hãy chuyển hoặc xóa nội dung trước khi xóa thư mục.')
  if(['debts','bills'].includes(key)&&data.transactions.some(x=>x.ref===id))throw Error('Khoản này đã có giao dịch. Hãy xử lý các giao dịch liên quan trước.')
- dialog('Xóa mục này?',`<p>Bạn sẽ xóa <strong>${clean(item.name)}</strong>. Thao tác này không thể hoàn tác.</p>`,'Xác nhận xóa',()=>update(d=>d[key]=d[key].filter(x=>x.id!==id),'Đã xóa',key==='docs'?{[id]:null}:{}),button('close','Hủy'))
+ dialog('Xóa mục này?',`<p>Bạn sẽ xóa <strong>${clean(item.name)}</strong>. ${key==='docs'?'Thao tác này không thể hoàn tác.':'Bạn có thể hoàn tác ngay sau khi xóa.'}</p>`,'Xác nhận xóa',()=>update(d=>d[key]=d[key].filter(x=>x.id!==id),'Đã xóa',key==='docs'?{[id]:null}:{}),button('close','Hủy'))
 }
 const passwd=(label='Mật khẩu',newPass=false)=>input('pwd',label,'','password','required minlength="8" autocomplete="'+(newPass?'new-password':'current-password')+'"')
 async function auth(){
@@ -48,13 +48,13 @@ async function auth(){
   enter(d,{salt,key,rev:head?.rev||1})
  },'','loginbox')
 }
-const navItems={homebase:['Tổng quan','LayoutDashboard'],cal:['Lịch trình','CalendarDays'],list:['Công việc','ListTodo'],goals:['Mục tiêu','Target'],finance:['Tài chính','Wallet'],notes:['Ghi chú','NotebookPen'],docs:['Tài liệu','FolderClosed']}
+const navItems={homebase:['Tổng quan','LayoutDashboard'],cal:['Lịch trình','CalendarDays'],list:['Công việc','ListTodo'],goals:['Mục tiêu','Target'],growth:['Rèn luyện','Flame'],finance:['Tài chính','Wallet'],notes:['Ghi chú','NotebookPen'],docs:['Tài liệu','FolderClosed']}
 function enter(d,s){
- dayFocus='';wideAgenda=false;goalSlice='all';taskLayout='board';showCash=true;vaultType='all';lastSection=''
+ lastChange=null;resetGrowth();dayFocus='';wideAgenda=false;goalSlice='all';taskLayout='board';showCash=true;vaultType='all';lastSection=''
 
  stopNote();noteFilter='all';noteQuery='';closeModal();if(sound)toggleSound();cancelAnimationFrame(frame);sceneWatch?.disconnect();scrollWatch?.disconnect();stopJourney()
  ai=null;invalidateAI()
- data=d;data.notes??=[];if(s.demo)sampleSetup(d,s);session=s;resetQuick();chosenDay='';view='homebase';mode='month';selected=today();filter='all';status='all';year=+selected.slice(0,4);folder='';query='';finDate=first(selected);finTab='plan'
+ data=upgradeWorkspace(d);data.notes??=[];if(s.demo)sampleSetup(d,s);session=s;resetQuick();chosenDay='';view='homebase';mode='month';selected=today();filter='all';status='all';year=+selected.slice(0,4);folder='';query='';finDate=first(selected);finTab='plan'
  if(s.demo){
   const sampleCanvas=surface(850,790),ctx=sampleCanvas.getContext('2d'),island=drawing[season+flower+night]
   ctx.fillStyle='#e5f4ef';ctx.fillRect(0,0,sampleCanvas.width,sampleCanvas.height)
@@ -70,6 +70,6 @@ function enter(d,s){
 }
 function leave(){
  if(busy)throw Error('Vui lòng chờ lưu xong.')
- stopNote();noteQuery='';noteFilter='all';ai=null;invalidateAI();resetQuick();query='';data=null;session=null;closeModal();$('#toast').textContent='';$('#toast').classList.remove('show');$('#files').value='';$('#backup').value=''
+ lastChange=null;resetGrowth();clearAlerts();stopNote();noteQuery='';noteFilter='all';ai=null;invalidateAI();resetQuick();query='';data=null;session=null;closeModal();$('#toast').textContent='';$('#toast').classList.remove('show');$('#files').value='';$('#backup').value=''
  view='';homepage();window.scrollTo({top:0,behavior:'instant'})
 }

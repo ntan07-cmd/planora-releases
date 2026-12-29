@@ -1,6 +1,6 @@
 import {DatabaseSync,backup} from 'node:sqlite'
 import {join} from 'node:path'
-import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync,rmSync,chmodSync,cpSync} from 'node:fs'
+import {existsSync,readdirSync,mkdirSync,readFileSync,renameSync,writeFileSync,rmSync,chmodSync,cpSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 export async function copyDb(src,dst){
  const db=new DatabaseSync(src,{readOnly:true})
@@ -14,7 +14,12 @@ export async function copyDb(src,dst){
   }finally{test.close()}
   chmodSync(tmp,0o600)
   renameSync(tmp,dst)
- }finally{rmSync(tmp,{force:true})}
+ }finally{for(const end of ['','-wal','-shm'])rmSync(tmp+end,{force:true})}
+}
+function hasWorkspace(file){
+ if(!existsSync(file))return false
+ const db=new DatabaseSync(file,{readOnly:true})
+ try{return !!db.prepare('SELECT rev FROM workspace').get()}catch{return false}finally{db.close()}
 }
 export function storage(dir){
  mkdirSync(dir,{recursive:true,mode:0o700})
@@ -30,12 +35,21 @@ export function storage(dir){
    renameSync(tmp,home)
   }finally{rmSync(tmp,{force:true})}
  }
- async function snapshot(){
-  const dst=join(dir,'snapshots',new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().slice(0,8))
+ async function snapshot(dst=join(dir,'snapshots',new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().slice(0,8))){
   mkdirSync(dst,{recursive:true,mode:0o700})
   if(existsSync(file))await copyDb(file,join(dst,'workspace.sqlite'))
   if(hasHome())cpSync(home,join(dst,'homepage.html'))
   return dst
  }
- return {file,hasHome,readHome,install,snapshot}
+ // One automatic copy per day, keeping the last seven. Manual and update copies are never removed.
+ async function daily(date=new Date()){
+  if(!hasWorkspace(file))return
+  const base=join(dir,'snapshots','auto'),name=date.toLocaleDateString('sv-SE'),dst=join(base,name)
+  if(existsSync(dst))return
+  await snapshot(dst)
+  const old=readdirSync(base).filter(n=>/^\d{4}-\d\d-\d\d$/.test(n)).sort().slice(0,-7)
+  for(const n of old)rmSync(join(base,n),{recursive:true,force:true})
+  return dst
+ }
+ return {file,hasHome,readHome,install,snapshot:()=>snapshot(),daily}
 }

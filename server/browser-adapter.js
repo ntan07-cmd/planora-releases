@@ -26,6 +26,7 @@ const backend=(()=>{
  function begin(r){
   token=r.token
   enter(r.data,{rev:r.rev,demo:false})
+  if(r.ai){ai=r.ai;render()}
  }
  async function logout(){
   if(!token)return
@@ -33,7 +34,7 @@ const backend=(()=>{
   try{await call('logout',{},{keepalive:true})}catch{}finally{if(token===old)token=''}
  }
  addEventListener('pagehide',e=>{if(!e.persisted)logout()})
- const groups=['events','goals','transactions','bills','debts','notes','docs','folders']
+ const groups=['events','goals','transactions','bills','debts','notes','docs','folders','habits','sessions','cards','feeds','wallets','cats']
  function diff(a,b){
   const changes={}
   for(const k of groups){
@@ -46,6 +47,7 @@ const backend=(()=>{
    if(put.length||prior.size||order.some((id,i)=>id!==a[k][i]?.id))changes[k]={put,remove:[...prior.keys()],order}
   }
   if(JSON.stringify(a.budget)!==JSON.stringify(b.budget))changes.budget=b.budget
+  if(JSON.stringify(a.prefs)!==JSON.stringify(b.prefs))changes.prefs=b.prefs
   return changes
  }
  return {
@@ -59,6 +61,7 @@ const backend=(()=>{
    const r=await call('changes',files.length?frame(meta,files.map(([,b])=>b)):meta)
    s.rev=r.rev
   },
+  calendar:url=>call('calendar',{url}),
   file:async f=>new Blob([await call('files/'+f.id,undefined,{binary:true})],{type:f.type}),
   async export(){
    const b=await call('backup',{rev:session.rev},{binary:true})
@@ -70,7 +73,7 @@ const backend=(()=>{
    try{begin(await call('restore',frame({password,rev:session?.rev||0},[file])))}
    finally{busy=false}
   },
-  config:({key,model,provider,url,parse,auto})=>call('ai/config',{key,model,provider,url,parse:!!parse,auto:!!auto}),
+  config:({key,model,provider,url,parse,auto,remember})=>call('ai/config',{key,model,provider,url,parse:!!parse,auto:!!auto,remember:!!remember}),
   disconnect:()=>call('ai/disconnect',{}),
   plan:(input,signal)=>call('ai/plan',session.demo?{input}:{rev:session.rev},{signal}),
   async quick(text){

@@ -38,7 +38,9 @@ test('Schedule ranges, duration, collision warnings, limited recurrence and free
  assert.equal(r.batch.at(-1).date,'2027-01-18')
  assert.equal(new Set(r.batch.map(x=>x.id)).size,4)
  assert.throws(()=>run('Mỗi thứ Hai họp 9h trong 26 tuần'))
- assert.throws(()=>run('Mai họp hàng tuần'))
+ const open=run('Mai họp hàng tuần').batch
+ assert.equal(open.length,1)
+ assert.deepEqual({unit:open[0].repeat.unit,every:open[0].repeat.every},{unit:'week',every:1})
 })
 test('Mixed requests preserve VND, goal dates and reminders without inventing payments',()=>{
  const items=run('Thu 2 triệu, ăn trưa 65k, vốn DevMMO 300k; mai thi 8h; mục tiêu đọc 12 sách trước ngày 31/12').batch

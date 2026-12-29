@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {EventEmitter} from 'node:events'
-import {bindWindowSession} from '../desktop/window-session.mjs'
+import {bindWindowSession,stayHome} from '../desktop/window-session.mjs'
 
 const local='http://127.0.0.1:49281/'
 function setup(){
@@ -63,3 +63,11 @@ for(const [event,stop] of Object.entries({
   assert.equal(x.blocked(undefined),true)
  })
 }
+
+test('The page may reload itself to lock, but never leaves the local address',()=>{
+ const wc=new EventEmitter()
+ stayHome(wc,local)
+ const allowed=url=>{let ok=true;wc.emit('will-navigate',{url,preventDefault(){ok=false}});return ok}
+ assert.equal(allowed(local),true)
+ for(const url of ['https://example.com/','http://127.0.0.1:49281/api/status','http://127.0.0.1:49281.example.com/','http://127.0.0.1:1/','file:///etc/passwd','planora-home://local/index.html',undefined])assert.equal(allowed(url),false,url)
+})

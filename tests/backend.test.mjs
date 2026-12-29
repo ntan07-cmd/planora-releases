@@ -134,7 +134,7 @@ test('Session expiry and failed login throttling',async t=>{
 })
 test('V4 WebCrypto to server and back, restore rollback, stale sessions',async t=>{
  const f=await fixture(t),{call}=f
- const lib=['model','schedule','finance'].map(k=>read('frontend/'+k+'.js')).join('\n')
+ const lib=['model','rules','schedule','finance'].map(k=>read('frontend/'+k+'.js')).join('\n')
  const old=new Function('const document={addEventListener(){}};'+lib+`
  let down
  const parts={}
@@ -264,7 +264,7 @@ test('V4 visual contract • identical CSS, original SVG slot and no other stand
  const hash=s=>createHash('sha256').update(s).digest('hex')
  const server=read('public/index.html')
  const css=s=>s.split('<style>')[1].split('</style>')[0]
- assert.equal(hash(css(server)),'0aa79a0a07f92b1bdef433950040c1518c2c57ccf36bad78308f41fd9cb7e3e3')
+ assert.equal(hash(css(server)),'db75047f08ef39a507b4e906135771998f9a46b13d9730c6d90d5999e17e34fb')
  const before=read('frontend/public.js').match(/^const logo=.*$/m)[0]
  assert(server.includes(before))
 })
@@ -282,7 +282,7 @@ test('Served form handlers create the vault, save records and files, undo, then 
  // browser DOM operations. This catches stale references to IndexedDB and keys.
  const form=new Function('fetch','addEventListener','setInterval',`"use strict";
  let onsend,goalSlice='all',vaultType='all'
- const field={value:''},$=()=>field,document={addEventListener}
+ const field={value:'',checked:false,closest:()=>field,elements:new Proxy({},{get:()=>field})},$=()=>field,document={addEventListener}
  const noop=()=>'',I=noop,button=noop,clean=String,toast=noop,closeModal=noop,render=noop
  function dialog(title,contents,label,callback){onsend=callback}
  function enter(d,s){
@@ -300,8 +300,8 @@ test('Served form handlers create the vault, save records and files, undo, then 
  return {
   async signin(password){await auth();await onsend({pwd:password,confirm:password})},
   async forms(){
-   eventForm();await onsend({name:'Gặp nhóm',date:today(),time:'11:00',until:'',priority:'normal',type:'work',note:''})
-   goalForm();await onsend({name:'Học tiếp',group:'Cá nhân',date:today(),percent:'23',note:''})
+   eventForm();await onsend({name:'Gặp nhóm',date:today(),time:'11:00',until:'',priority:'normal',type:'work',note:'',steps:'Đọc trước',repeat:'',remind:'m30'})
+   goalForm();await onsend({name:'Học tiếp',group:'Cá nhân',date:today(),percent:'23',note:'',steps:'',target:'0'})
    moneySource('debts');await onsend({name:'Khoản học',amount:'6000000',rate:'5',date:month(today()),min:'100000',due:'9'})
    field.value='Thu 2 triệu, trả Khoản học 300k, mai thi lúc 8 giờ'
    await quickAdd()

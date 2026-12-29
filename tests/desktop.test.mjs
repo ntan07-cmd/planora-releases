@@ -62,6 +62,21 @@ test('Desktop requires local secret, persists name and session until quit, rejec
  assert.deepEqual(await x.call('files/'+id),bin)
  assert(readdirSync(join(x.dir,'snapshots')).length>0)
 })
+test('A remembered AI key returns after restart, never reaches the page and is removed on request',async t=>{
+ const x=await fresh(t),pw=random(),key='sk-'+random(),cfg={provider:'OpenAI',model:'m',key,parse:true,auto:false}
+ await x.call('setup',{password:pw,username:'An'})
+ await x.call('ai/config',cfg)
+ await x.restart()
+ assert.equal((await x.call('login',{password:pw})).ai,undefined)
+ await x.call('ai/config',{...cfg,remember:true})
+ await x.restart()
+ const back=await x.call('login',{password:pw})
+ assert.equal(back.ai.hasKey,true);assert.equal(back.ai.model,'m')
+ assert(!JSON.stringify([back,await x.call('workspace'),await x.call('status')]).includes(key))
+ await x.call('ai/disconnect',{})
+ await x.restart()
+ assert.equal((await x.call('login',{password:pw})).ai,undefined)
+})
 test('Home persisted outside application. Invalid replacement preserves old page. Upgrade backup preserves both files',async t=>{
  const x=await fresh(t)
  await x.call('setup',{password:random(),username:'Test'})
@@ -107,12 +122,14 @@ test('Windows shipped JS, empty setup, import, registration, quick entry, logout
  const w=dom.window,d=w.document,q=k=>d.querySelector(k)
  async function until(fn){
   for(let i=0;i<100;i++){if(fn())return;await sleep(20)}
-  assert.fail((q('#err')?.textContent||'')+' '+consoleLog.join(' ').slice(0,500)+' '+q('#root').textContent.slice(100,680)+q('#toast').textContent)
+  assert.fail((q('#err')?.textContent||'')+' '+consoleLog.join(' ').slice(0,500)+' '+(q('#root')?.textContent.slice(100,680)||'')+(q('#toast')?.textContent||''))
  }
  await until(()=>q('.pl-welcome'))
  const drop=new w.Event('drop',{cancelable:true})
  drop.dataTransfer={files:[{name:'demo.html',size:12,text:async()=>'<html><body>test</body></html>'}]}
+ assert(q('[data-do=login]')&&q('[data-do=demo]'))
  w.dispatchEvent(drop)
+ await until(()=>guest.includes(true))
  await until(()=>q('[data-do=login]'))
  q('[data-do=login]').click()
  await until(()=>q('[name=username]'))

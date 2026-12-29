@@ -1,6 +1,6 @@
 # Planora Desktop
 
-Lịch tuần và tháng, công việc, mục tiêu năm, tài chính, ghi chú, sơ đồ và tài liệu trong một ứng dụng cá nhân. Dữ liệu lưu trên máy. Trang giới thiệu có thể thay đổi riêng cho từng người dùng.
+Lịch có ngày âm, công việc, mục tiêu, thói quen, tập trung, thẻ ôn, tài chính, ghi chú, sơ đồ và tài liệu trong một ứng dụng cá nhân cho macOS và Windows. Dữ liệu lưu trên máy. Trang giới thiệu có thể thay đổi riêng cho từng người dùng.
 
 ## Tải Planora
 
@@ -12,14 +12,44 @@ Lịch tuần và tháng, công việc, mục tiêu năm, tài chính, ghi chú,
 
 [Tải trang chủ đảo bốn mùa mẫu](https://github.com/ntan07-cmd/planora-releases/releases/latest/download/Planora-Island.html) · [Các phiên bản và mã SHA-256](https://github.com/ntan07-cmd/planora-releases/releases)
 
-Planora 6.3.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
+Planora 6.4.0 chưa có chứng thư nhà phát hành Windows và chưa qua Apple notarization. Hệ điều hành có thể cảnh báo hoặc chặn. Hãy kiểm tra nguồn tải và mã SHA-256. Giữ các tính năng bảo vệ của hệ điều hành hoạt động.
 
 ## Cài đặt
 
 1. Trên Mac, mở DMG, kéo Planora vào Applications, tháo ổ đĩa Planora rồi mở ứng dụng trong Applications. Trên Windows, chọn đúng kiến trúc trong Cài đặt → Hệ thống → Giới thiệu, mở EXE và làm theo hướng dẫn.
-2. Kéo trang HTML đã nhận vào cửa sổ Planora hoặc chọn **Chọn tệp HTML**. Nếu chưa có trang riêng, dùng mẫu ở trên. Kiểm tra nguồn tệp và bấm **Xác nhận**.
-3. Bấm **Đăng nhập** trong ứng dụng. Lần đầu, chọn tên đăng nhập và mật khẩu từ 8 ký tự. Lần sau chỉ cần nhập mật khẩu. Dùng **Cài đặt → Thay trang chủ** để chọn tệp khác, sau đó đăng xuất để xem.
+2. Bấm **Tạo tài khoản**, hoặc **Xem thử với dữ liệu mẫu** để dạo một vòng trước. Trang chủ HTML riêng là tùy chọn: kéo tệp vào cửa sổ, kiểm tra nguồn tệp rồi bấm **Xác nhận**.
+3. Lần đầu, chọn tên đăng nhập và mật khẩu từ 8 ký tự. Lần sau chỉ cần nhập mật khẩu. Dùng **Cài đặt → Thay trang chủ** để chọn tệp khác, sau đó đăng xuất để xem.
 4. Đóng cửa sổ chỉ ẩn ứng dụng. Chọn **Khóa ngay** trước khi giao máy cho người khác. Phím tắt là ⌘⇧L trên Mac, Ctrl+Shift+L trên Windows. Đăng xuất và thoát hẳn sẽ kết thúc phiên.
+
+## Có gì mới trong 6.4.0
+
+**Lịch và nhắc việc**
+- Lịch lặp theo ngày, tuần, tháng, năm, tháng âm và năm âm. Sửa hoặc xóa một lần, từ ngày đó trở đi, hoặc cả chuỗi.
+- Ngày âm, ngày rằm, lễ và Tết ngay trên lịch. Việc con trong từng lịch.
+- Thông báo của hệ điều hành trước giờ hẹn. Khi ứng dụng đang khóa, thông báo không hiện tên lịch. Ứng dụng cần đang chạy, có thể ẩn cửa sổ, để nhắc.
+- Nhập và xuất tệp `.ics`. Liên kết lịch Google, Outlook hoặc trường học bằng địa chỉ iCal bí mật. Lịch liên kết chỉ đọc.
+
+**Rèn luyện**
+- Thói quen có mục tiêu mỗi ngày, chuỗi ngày và bản đồ nhiệt.
+- Đồng hồ tập trung gắn với công việc, mục tiêu phút mỗi ngày.
+- Thẻ ôn lặp lại ngắt quãng, tạo nhanh từ ghi chú bằng dòng `câu hỏi :: trả lời`.
+- Tổng kết tuần, lưu được thành ghi chú.
+
+**Tài chính**
+- Danh mục tự nhận theo nội dung, ngân sách từng danh mục.
+- Nhiều ví, chuyển tiền giữa các ví, theo dõi cho vay và đi mượn theo từng người.
+- Nhập sao kê ngân hàng CSV, TSV hoặc XLSX. Có xem trước và bỏ qua giao dịch trùng. Dữ liệu chỉ đọc trên máy.
+- Mục tiêu có số tiền, tự tăng khi tiết kiệm.
+
+**Ghi chú và thao tác nhanh**
+- Mẫu ghi chú, liên kết `[[Tên ghi chú]]` và danh sách ghi chú nhắc tới nhau.
+- Câu tiếng Việt linh hoạt hơn: “mỗi thứ 2, 4, 6 tập gym 18h”, “giỗ ông nội 12/3”, “cho Hùng vay 1tr”.
+- Hoàn tác bằng ⌘Z hoặc Ctrl+Z. Phím ⌘⇧Space hoặc Ctrl+Shift+Space để ghi nhanh từ mọi nơi, bật trong **Nhắc việc và lịch**.
+- Tự sao lưu mỗi ngày vào `Data/snapshots/auto`, giữ 7 bản gần nhất trên cùng máy. Hãy vẫn giữ một bản `.ntvault` ở nơi khác.
+- Có thể ghi nhớ khóa AI trong kho khóa của hệ điều hành.
+
+**Sửa lỗi quan trọng**
+- Ở bản 6.3.0, **Khóa ngay** đóng phiên nhưng nội dung vẫn còn trên màn hình. Từ 6.4.0, màn hình được xóa và trở về trang đăng nhập.
 
 ## Trang chủ riêng
 
