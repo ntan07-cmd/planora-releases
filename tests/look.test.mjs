@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,writeFileSync,mkdirSync} from 'node:fs'
 import {packPath,readGift} from '../desktop/gift.mjs'
-import {join} from 'node:path'
+import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {Vault} from '../server/vault.mjs'
 import {lookOk,safeTone,momentDates,momentFacts,readPack,mergePack,lunarOf,emptyData,sample,reminders,today} from '../server/shared.mjs'
@@ -77,8 +77,8 @@ test('Every part of the workspace survives a close, a reopen and a backup',async
 })
 test('Opening a gift file from the desktop finds the file and reads only a small regular one',()=>{
  assert.equal(packPath(['C:/Planora.exe']),null);assert.equal(packPath(['x.planora','--hidden']),null)
- assert.equal(packPath(['app','--allow-file-access','/a/Quà của Hà.planora'],'/b'),'/a/Quà của Hà.planora')
- assert.equal(packPath(['app','qua.PLANORA'],'/b'),'/b/qua.PLANORA');assert.equal(packPath(['app','--x=.planora']),null)
+ assert.equal(packPath(['app','--allow-file-access','/a/Quà của Hà.planora'],'/b'),resolve('/a/Quà của Hà.planora'))
+ assert.equal(packPath(['app','qua.PLANORA'],'/b'),resolve('/b/qua.PLANORA'));assert.equal(packPath(['app','--x=.planora']),null)
  const dir=mkdtempSync(join(tmpdir(),'planora-gift-')),at=n=>join(dir,n)
  try{
   writeFileSync(at('a.planora'),'{"a":"ă"}');writeFileSync(at('a.txt'),'x');writeFileSync(at('big.planora'),Buffer.alloc(3*1024*1024+1));mkdirSync(at('d.planora'))
