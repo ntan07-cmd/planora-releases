@@ -26,6 +26,12 @@ export class Vault{
    CREATE TABLE IF NOT EXISTS files (
     id TEXT PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE, payload BLOB NOT NULL
    ) STRICT;
+   CREATE TABLE IF NOT EXISTS sealed (
+    name TEXT PRIMARY KEY, payload BLOB NOT NULL
+   ) STRICT;
+   CREATE TABLE IF NOT EXISTS recovery (
+    id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL
+   ) STRICT;
    PRAGMA user_version=2;`)
   const stmt=sql=>this.db.prepare(sql)
   this.q={
@@ -36,11 +42,34 @@ export class Vault{
    del:stmt('DELETE FROM records WHERE id=?'),
    list:stmt('SELECT * FROM records'),
    blob:stmt('SELECT payload FROM files WHERE id=?'),
-   putBlob:stmt('INSERT OR REPLACE INTO files VALUES(?,?)')
+   putBlob:stmt('INSERT OR REPLACE INTO files VALUES(?,?)'),
+   tail:stmt('SELECT hex(substr(payload,-16)) AS tag FROM files WHERE id=?'),
+   box:stmt('SELECT payload FROM sealed WHERE name=?'),
+   boxes:stmt('SELECT name,payload FROM sealed'),
+   putBox:stmt('INSERT OR REPLACE INTO sealed VALUES(?,?)'),
+   delBox:stmt('DELETE FROM sealed WHERE name=?'),
+   code:stmt('SELECT body FROM recovery'),
+   putCode:stmt('INSERT OR REPLACE INTO recovery VALUES(1,?)'),
+   delCode:stmt('DELETE FROM recovery')
   }
  }
  get rev(){return this.q.info.get()?.rev||0}
  close(){this.db.close()}
+ // Small values that belong to this device, encrypted by the vault key and never part of a backup file.
+ getSealed(key,name){const row=this.q.box.get(name);if(!row)return null;try{return json(unseal(key,row.payload,'sealed/'+name))}catch{return null}}
+ putSealed(key,name,value){this.q.putBox.run(name,seal(key,buffer(value),'sealed/'+name))}
+ dropSealed(name){this.q.delBox.run(name)}
+ resealAll(from,to){for(const {name} of this.q.boxes.all()){const v=this.getSealed(from,name);if(v)this.putSealed(to,name,v);else this.dropSealed(name)}}
+ get recovery(){const r=this.q.code.get();return r?JSON.parse(r.body):null}
+ set recovery(v){if(v)this.q.putCode.run(JSON.stringify(v));else this.q.delCode.run()}
+ tag(id){return this.q.tail.get(id)?.tag||''}
+ // Swap in a merged workspace. Unchanged records are the same objects, so only real changes are written.
+ replace(key,expected,before,next,files,also){
+  return this.atomic(expected,()=>{
+   if(next){const head=this.q.head.get();this.write(key,head.salt,expected+1,next,before,files)}
+   also?.()
+  })
+ }
  atomic(expected,fn){
   this.db.exec('BEGIN IMMEDIATE')
   try{
@@ -132,7 +161,11 @@ export class Vault{
   const {key,data,salt,files}=await restoreParts(bytes,password)
   try{
    stillAuthorized()
-   this.atomic(expected,()=>this.write(key,salt,expected+1,data,null,files,true))
+   this.atomic(expected,()=>{
+    this.write(key,salt,expected+1,data,null,files,true)
+    // The restored vault has its own key. The recovery code and sync connection must be set up again.
+    this.db.exec('DELETE FROM sealed; DELETE FROM recovery')
+   })
    return {key,data,rev:expected+1}
   }catch(e){key.fill(0);throw e}
  }
