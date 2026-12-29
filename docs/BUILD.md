@@ -59,7 +59,17 @@ npm test
 python3 tools/pack.py darwin-arm64
 ```
 
-Trên Linux, thay dòng cuối bằng `python3 tools/pack.py win32-x64 win32-arm64`. Mỗi lần đổi kênh hoặc số build cần chạy lại npm test trước khi đóng gói. Kiểm tra tệp đầu ra trong dist. Mặc định khi không đặt biến là Dev. Lệnh npm start chỉ phục vụ bản web phát triển.
+Trên Linux, thay dòng cuối bằng `python3 tools/pack.py win32-x64 win32-arm64`. Bản Mac cũng dựng được trên Linux, không cần máy Mac và không tốn phút GitHub Actions. Cài công cụ ký một lần bằng `cargo install apple-codesign --locked --version 0.29.0`, rồi chạy
+
+```sh
+python3 tools/pack.py darwin-arm64
+unzip -q dist/Planora-Dev-Mac-arm64.zip -d /tmp/planora-mac
+python3 -I tools/verify-mac.py "/tmp/planora-mac/Planora Dev.app"
+```
+
+Kết quả là tệp ZIP thay cho DMG, dùng để thử. Trình cập nhật chỉ nhận DMG, nên bản phát hành chính thức vẫn cần dựng trên macOS.
+
+Mỗi lần đổi kênh hoặc số build cần chạy lại npm test trước khi đóng gói. Kiểm tra tệp đầu ra trong dist. Mặc định khi không đặt biến là Dev. Lệnh npm start chỉ phục vụ bản web phát triển.
 
 ## Cấu trúc
 
