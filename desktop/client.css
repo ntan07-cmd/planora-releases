@@ -22,3 +22,6 @@
 [data-theme=dark] .pl-second{background:#ffffff0d;border-color:#ffffff26}[data-theme=dark] .pl-second:hover{background:#ffffff1c}
 [data-theme=dark] .pl-tiles>div{background:#16241fd9;border-color:#ffffff14;box-shadow:none}[data-theme=dark] .pl-tiles span{color:color-mix(in srgb,var(--hue) 55%,white);background:color-mix(in srgb,var(--hue) 26%,#16241f)}
 @media(max-width:1000px){.pl-tiles>div{padding:14px}}
+.pl-own{--tone:#157455}.pl-own .pl-main,.pl-own .pl-main:hover,[data-theme=dark] .pl-own .pl-main,[data-theme=dark] .pl-own .pl-main:hover{background:var(--tone);color:#fff}
+.planora-home[style*=tone] .pl-own{--tone:inherit}.pl-gift{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:8px 14px;border-radius:12px;margin-bottom:18px;background:#cf4d7c1a;color:#a8325d}[data-theme=dark] .pl-gift{color:#ffb3cd;background:#cf4d7c33}
+.pl-cover{height:min(56vh,480px);border-radius:28px;background:center/cover no-repeat;box-shadow:0 24px 60px #1d473926}

@@ -163,6 +163,7 @@ function reminders(d,from,hours=48){
  for(const h of d.habits||[])if(h.time&&!h.paused)for(let x=t;x<=last;x=plus(x,1))
   if(habitDue(h,x)&&(h.log[x]||0)<h.goal)add(h.id+'/'+x,stampOf(x,h.time),h.name,'Đến giờ thực hiện thói quen','nav:growth')
  if(prefs.dues!==false)for(const e of dueEvents(d,t,plus(last,1),t))if(!e.done)for(const [when,text] of [[plus(e.date,-1),'Ngày mai đến hạn'],[e.date,'Hôm nay đến hạn']])add(e.id+'/'+e.date+'/'+when,stampOf(when,'09:00'),e.name,text+e.label.slice(7),e.go)
+ if(prefs.moments!==false)for(const e of momentEvents(d,t,plus(last,1)))for(const [when,text] of [[plus(e.date,-1),'Ngày mai'],[e.date,'Hôm nay']])add('moment/'+e.id+'/'+e.date+'/'+when,stampOf(when,morning),e.name,text+' · '+e.label,e.go)
  return out.sort((a,b)=>a.at-b.at).slice(0,200)
 }
 
@@ -551,10 +552,80 @@ function splitBill({name,amount,date,people,payer='',cat,wallet}){
 }
 
 /* Checks for fields introduced after the first vault format */
-const extraGroups=['habits','sessions','cards','feeds','wallets','cats','courses','moods']
+/* Personal look, gift packs and special days. Shared with the server and the desktop process. */
+const sectionIds=['cal','list','goals','growth','finance','notes','docs'],homeCards={assistant:'Trợ lý AI',day:'Lịch trình',money:'Tài chính',goals:'Mục tiêu',notes:'Ghi chú gần đây',moments:'Ngày đặc biệt',growth:'Rèn luyện hôm nay',next:'Sắp tới'}
+const isPlain=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
+const shortText=(v,n)=>typeof v==='string'&&v.length<=n
+const isPicture=(v,max)=>typeof v==='string'&&v.length<=max&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)
+function lookOk(l){
+ if(!isPlain(l))return false
+ const rules={
+  accent:v=>/^#[a-f0-9]{6}$/i.test(v),scene:v=>['island','cover','plain'].includes(v),corner:v=>['sharp','round'].includes(v),text:v=>['small','large'].includes(v),
+  cover:v=>isPicture(v,640000),avatar:v=>isPicture(v,90000),
+  name:v=>shortText(v,48),hello:v=>shortText(v,24),line:v=>shortText(v,160),from:v=>shortText(v,48),letter:v=>shortText(v,3000),
+  nav:v=>Array.isArray(v)&&v.length>0&&new Set(v).size===v.length&&v.every(k=>sectionIds.includes(k)),
+  cards:v=>Array.isArray(v)&&new Set(v).size===v.length&&v.every(k=>Object.hasOwn(homeCards,k))
+ }
+ return Object.keys(l).every(k=>Object.hasOwn(rules,k)&&rules[k](l[k]))&&(l.scene!=='cover'||!!l.cover)
+}
+// White text sits on this colour, so darken any pick until it reads clearly (4.5:1).
+function safeTone(hex){
+ const lum=c=>c.map(v=>v/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)
+ let c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
+ while(1.05/(lum(c)+.05)<4.5)c=c.map(v=>Math.floor(v*.96))
+ return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')
+}
+const momentKinds={yearly:'Lặp lại hằng năm',since:'Đếm số ngày đã qua',once:'Đếm ngược một lần'}
+const momentOk=m=>isPlain(m)&&Object.hasOwn(momentKinds,m.kind)&&typeof m.lunar==='boolean'&&(!m.lunar||m.kind==='yearly')&&/^#[a-f0-9]{6}$/i.test(m.color)&&shortText(m.icon,24)&&shortText(m.note,500)
+const lunarSeen=new Map()
+function lunarAfter(date,from){
+ const key=date+from
+ if(!lunarSeen.has(key)){if(lunarSeen.size>500)lunarSeen.clear();const l=lunarOf(date);lunarSeen.set(key,nextLunar(l.day,l.month,from))}
+ return lunarSeen.get(key)
+}
+function momentDates(m,from,to){
+ const out=[],add=(date,text)=>{if(date>=from&&date<=to&&!out.some(x=>x.date===date))out.push({date,text})}
+ if(m.kind==='once'){add(m.date,'');return out}
+ if(m.lunar){
+  const born=lunarOf(m.date).year
+  for(let d=lunarAfter(m.date,from>m.date?from:m.date);d<=to;d=lunarAfter(m.date,plus(d,1))){const n=lunarOf(d).year-born;add(d,n>0?n+' năm':'')}
+  return out
+ }
+ for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){
+  const leap=y%4===0&&y%100!==0||y%400===0,date=y+(m.date.slice(5)==='02-29'&&!leap?'-02-28':m.date.slice(4)),n=y-m.date.slice(0,4)
+  if(date>=m.date)add(date,n?n+' năm':'')
+ }
+ if(m.kind==='since')for(let k=Math.max(100,Math.ceil(daysBetween(m.date,from)/100)*100);plus(m.date,k)<=to;k+=100)if(k<=1000||k%1000===0)add(plus(m.date,k),k.toLocaleString('vi-VN')+' ngày')
+ return out.sort((a,b)=>a.date<b.date?-1:1)
+}
+function momentFacts(m,t){
+ const next=momentDates(m,t,plus(t,400))[0]||(m.date>=t?{date:m.date,text:''}:null)
+ return {next,left:next?daysBetween(t,next.date):null,passed:Math.max(0,daysBetween(m.date,t))}
+}
+const momentEvents=(d,from,to)=>(d.moments||[]).flatMap(m=>momentDates(m,from,to).map(({date,text})=>({id:m.id,date,name:m.name,time:'',until:'',note:'',type:'task',color:m.color,done:false,priority:'normal',label:text||'Ngày đặc biệt',go:'moment:'+m.id,special:true})))
+// A pack is data only: colours, words, small pictures and dates. Nothing in it can run.
+function readPack(p){
+ const bad=()=>{throw Error('Gói giao diện không đúng định dạng hoặc đã bị sửa.')}
+ if(!isPlain(p)||p.planora!=='look'||p.v!==1||!Object.keys(p).every(k=>['planora','v','to','from','letter','look','moments'].includes(k)))bad()
+ if(!shortText(p.to,48)||!shortText(p.from,48)||!shortText(p.letter,3000)||!lookOk(p.look)||!Array.isArray(p.moments)||p.moments.length>20)bad()
+ for(const m of p.moments)if(!momentOk(m)||!isDay(m.date)||!/^[a-f0-9]{24}$/.test(m.id)||!shortText(m.name,130)||!m.name.trim()||!Object.keys(m).every(k=>['id','name','date','kind','lunar','color','icon','note'].includes(k)))bad()
+ if(new Set(p.moments.map(m=>m.id)).size!==p.moments.length)bad()
+ return p
+}
+// The receiver keeps their own menu, home cards and text size unless the pack sets them.
+function mergePack(d,p){
+ const keep={}
+ for(const k of ['nav','cards','text'])if(d.look?.[k]&&!p.look[k])keep[k]=d.look[k]
+ d.look={...keep,...p.look,from:p.from,letter:p.letter}
+ d.moments??=[]
+ for(const m of p.moments){const i=d.moments.findIndex(x=>x.id===m.id);if(i<0)d.moments.push(m);else d.moments[i]=m}
+ return d
+}
+const extraGroups=['habits','sessions','cards','feeds','wallets','cats','courses','moods','moments','gifts']
 function upgradeWorkspace(d){
  for(const k of extraGroups)d[k]??=[]
  d.prefs??={}
+ d.look??={}
  return d
 }
 function checkRepeat(r){
@@ -577,13 +648,15 @@ function checkExtras(field,x,ok){
   courses:()=>hue(x.color)&&str(x.term,60)&&str(x.teacher,130)&&int(x.credits,0,60)&&(x.until===''||isDay(x.until)&&x.until>=x.date)&&(x.target==null||x.target>=0&&x.target<=10)&&
    Array.isArray(x.slots)&&x.slots.length<=30&&x.slots.every(s=>s&&int(s.day,0,6)&&isClock(s.time)&&isClock(s.until)&&s.until>s.time&&str(s.room,80))&&
    Array.isArray(x.parts)&&x.parts.length<=30&&x.parts.every(p=>p&&str(p.name,80)&&p.name.trim()&&typeof p.weight==='number'&&p.weight>0&&p.weight<=1000&&(p.score===null||typeof p.score==='number'&&p.score>=0&&p.score<=10)),
-  moods:()=>int(x.score,1,5)
+  moods:()=>int(x.score,1,5),
+  moments:()=>momentOk(x),
+  gifts:()=>lookOk(x.look)&&str(x.from,48)&&str(x.letter,3000)&&x.name.length<=48&&Array.isArray(x.moments)&&x.moments.length<=20&&x.moments.every(v=>ref(v)&&v)
  }
  ok(rules[field]?!!rules[field]():true)
 }
 function checkPrefs(p,ok){
- ok(p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).every(k=>['remind','lead','morning','lunar','holidays','focus','rest','daily','routine','dues','classes'].includes(k)))
- for(const k of ['remind','lunar','holidays','dues','classes'])ok(p[k]==null||typeof p[k]==='boolean')
+ ok(p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).every(k=>['remind','lead','morning','lunar','holidays','focus','rest','daily','routine','dues','classes','moments','started'].includes(k)))
+ for(const k of ['remind','lunar','holidays','dues','classes','moments','started'])ok(p[k]==null||typeof p[k]==='boolean')
  for(const [k,max] of [['lead',1440],['focus',240],['rest',120],['daily',1440]])ok(p[k]==null||Number.isInteger(p[k])&&p[k]>=0&&p[k]<=max)
  ok(p.morning==null||isClock(p.morning))
 }

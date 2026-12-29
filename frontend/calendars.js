@@ -77,12 +77,12 @@ async function prefsForm(){
  if(session!==s)return
  dialog('Nhắc việc và lịch',`<section class="configGroup"><h3>Nhắc việc</h3>${check('remind','Hiện thông báo khi đến giờ',p.remind!==false)}${grid(select('lead','Nhắc trước',String('m'+(p.lead??10)),Object.fromEntries(Object.entries(remindChoices).filter(([k])=>k.startsWith('m')))),input('morning','Giờ nhắc việc cả ngày',p.morning||'08:00','time'))}<small>Lịch thi luôn được nhắc trước 1 ngày và 1 giờ. ${desk?'Khi khóa ứng dụng, thông báo chỉ ghi “Bạn có lịch sắp tới” và không lộ nội dung.':'Giữ Planora mở để nhận nhắc việc.'}</small></section>
  <section class="configGroup"><h3>Lịch Việt Nam</h3>${check('lunar','Hiện ngày âm lịch',p.lunar!==false)}${check('holidays','Hiện ngày lễ, Tết',p.holidays!==false)}</section>
- <section class="configGroup"><h3>Hiện và nhắc trên lịch</h3>${check('classes','Buổi học trong thời khóa biểu',p.classes!==false)}${check('dues','Hạn thanh toán chi phí và khoản nợ',p.dues!==false)}</section>
+ <section class="configGroup"><h3>Hiện và nhắc trên lịch</h3>${check('classes','Buổi học trong thời khóa biểu',p.classes!==false)}${check('dues','Hạn thanh toán chi phí và khoản nợ',p.dues!==false)}${check('moments','Ngày đặc biệt: sinh nhật, ngày giỗ, kỷ niệm',p.moments!==false)}</section>
  <section class="configGroup"><h3>Tập trung</h3><div class="three">${input('focus','Mỗi phiên (phút)',p.focus||25,'number','required min="1" max="240"')}${input('rest','Nghỉ (phút)',p.rest||5,'number','required min="1" max="120"')}${input('daily','Mục tiêu ngày (phút)',p.daily??120,'number','required min="0" max="1440"')}</div></section>
  ${app?`<section class="configGroup"><h3>Ứng dụng</h3>${check('shortcut','Ghi nhanh từ mọi nơi bằng '+(desk.windows?'Ctrl+Shift+Space':'⌘⇧Space'),app.shortcut)}${check('startup','Tự mở Planora khi bật máy',app.startup)}</section>`:''}`,'Lưu cài đặt',async f=>{
   if(app)await desk.options({shortcut:!!f.shortcut,startup:!!f.startup})
   focusLength=0
-  await update(d=>{d.prefs={...d.prefs,remind:!!f.remind,lead:remindValue(f.lead),morning:f.morning,lunar:!!f.lunar,holidays:!!f.holidays,classes:!!f.classes,dues:!!f.dues,focus:+f.focus,rest:+f.rest,daily:+f.daily}},'Đã lưu cài đặt')
+  await update(d=>{d.prefs={...d.prefs,remind:!!f.remind,lead:remindValue(f.lead),morning:f.morning,lunar:!!f.lunar,holidays:!!f.holidays,classes:!!f.classes,dues:!!f.dues,moments:!!f.moments,focus:+f.focus,rest:+f.rest,daily:+f.daily}},'Đã lưu cài đặt')
  },'','newSettings')
 }
 

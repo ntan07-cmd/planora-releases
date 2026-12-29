@@ -7,9 +7,10 @@ function render(){
  const focus=document.activeElement?.id==='quick',last=$('#quick')?.value
  if(last!=null)quickDraft=last
  document.body.className='private '+view
- const title=navItems[view][0]
- document.title=title+' · Minh An'
- const main={homebase:dashboard,cal:calendar,list:tasks,goals,growth,finance,docs:library,notes:noteShelf}[view]()
+ applyLook()
+ const title=(navItems[view]||lookPage())[0]
+ document.title=title+' · '+fullName()
+ const main={homebase:dashboard,cal:calendar,list:tasks,goals,growth,finance,docs:library,notes:noteShelf,look}[view]()
  root.innerHTML=`${chromeHeader()}<main class="workspace">${sectionHeading()}<div class="content">${main}</div></main>`
  accentNav()
  if(view==='notes'){
@@ -434,11 +435,12 @@ function launcher(initial='',category='',date=''){
   ...data.folders.map(n=>['open:'+n.id,n.name,'FolderClosed','Thư mục']),
   ...data.habits.map(h=>['habit:'+h.id,h.name,'Flame','Thói quen']),
   ...data.cards.map(c=>['card:'+c.id,c.name,'GalleryHorizontalEnd','Thẻ ôn · '+c.deck,c.back]),
+  ...data.moments.map(m=>['moment:'+m.id,m.name,m.icon,'Ngày đặc biệt · '+vnDate(m.date),m.note]),
   ...data.courses.map(c=>['course:'+c.id,c.name,'GraduationCap','Môn học · '+(c.term||c.credits+' tín chỉ'),c.teacher]),
   ...data.moods.filter(m=>m.note).map(m=>['journal:'+m.date,m.note.slice(0,90),'BookHeart','Nhật ký · '+vnDate(m.date),m.note]),
   ...data.goals.map(n=>['goal:'+n.id,n.name,'Target','Mục tiêu · '+n.percent+'%',n.group]),
   ...data.transactions.slice().reverse().map(n=>['editTxn:'+n.id,n.name,'Wallet',money(n.amount),vnDate(n.date)]),
-  ...(category||date?[]:launchPages)]
+  ...(category||date?[]:launchPages),...(category||date?[]:[['look','Giao diện','Palette','Trang','màu ảnh bìa lời chào'],['lookTab:people','Giao diện tặng người đặc biệt','Gift','Trang'],['moments','Ngày đặc biệt','Heart','Trang','sinh nhật ngày giỗ kỷ niệm'],['guide','Hướng dẫn nhanh','BookOpen','Trợ giúp']])]
  dialog('Tìm nhanh',`<input type="search" id="cmdQuery" aria-label="Tìm trong không gian cá nhân" placeholder="Lịch, công việc, tài liệu, ghi chú…" autocomplete="off"><div id="cmdResults"></div>`,"",null,"","searchDialog")
  const field=$('#cmdQuery'),box=$('#cmdResults')
  field.value=initial

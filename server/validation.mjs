@@ -4,7 +4,7 @@ export class Problem extends Error{
 }
 export const check=(condition,msg='Dữ liệu không hợp lệ.',code=422)=>{if(!condition)throw new Problem(code,msg)}
 export const MiB=1024*1024,MAX_JSON=16*MiB,MAX_FILE=128*MiB,MAX_TOTAL=512*MiB
-export const groups=['events','goals','transactions','bills','debts','notes','docs','folders','habits','sessions','cards','feeds','wallets','cats','courses','moods']
+export const groups=['events','goals','transactions','bills','debts','notes','docs','folders','habits','sessions','cards','feeds','wallets','cats','courses','moods','moments','gifts']
 export const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const string=(x,len)=>typeof x==='string'&&x.length<=len
 export const isId=id=>typeof id==='string'&&/^[a-f0-9]{24}$/.test(id)
@@ -48,7 +48,7 @@ function ledger(d){
  check(Number.isSafeInteger(gross+obligation),'Số tiền vượt giới hạn tính chính xác.')
 }
 export function validate(d){
- check(isObj(d)&&Object.keys(d).every(k=>[...groups,'budget','start','prefs'].includes(k)))
+ check(isObj(d)&&Object.keys(d).every(k=>[...groups,'budget','start','prefs','look'].includes(k)))
  check(string(d.start,10)&&/^\d{4}-\d\d-\d\d$/.test(d.start))
  try{checkedWorkspace(d)}catch{throw new Problem(422,'Cấu trúc dữ liệu, ngày hoặc trường nhập không hợp lệ.')}
  check(Buffer.byteLength(JSON.stringify(d))<=MAX_JSON,'Dữ liệu văn bản vượt 16 MiB.',413)
@@ -86,9 +86,10 @@ export function validate(d){
  return d
 }
 export function applyDelta(d,changes,blobs){
- check(isObj(changes)&&Object.keys(changes).every(k=>groups.includes(k)||['budget','prefs'].includes(k)))
+ check(isObj(changes)&&Object.keys(changes).every(k=>groups.includes(k)||['budget','prefs','look'].includes(k)))
  const next={...d}
  if(Object.hasOwn(changes,'budget')){check(isObj(changes.budget));next.budget=changes.budget}
+ if(Object.hasOwn(changes,'look')){check(isObj(changes.look));next.look=changes.look}
  if(Object.hasOwn(changes,'prefs')){check(isObj(changes.prefs));next.prefs=changes.prefs}
  for(const k of groups){
   if(!Object.hasOwn(changes,k))continue

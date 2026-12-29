@@ -34,7 +34,7 @@ const backend=(()=>{
   try{await call('logout',{},{keepalive:true})}catch{}finally{if(token===old)token=''}
  }
  addEventListener('pagehide',e=>{if(!e.persisted)logout()})
- const groups=['events','goals','transactions','bills','debts','notes','docs','folders','habits','sessions','cards','feeds','wallets','cats','courses','moods']
+ const groups=['events','goals','transactions','bills','debts','notes','docs','folders','habits','sessions','cards','feeds','wallets','cats','courses','moods','moments','gifts']
  function diff(a,b){
   const changes={}
   for(const k of groups){
@@ -47,6 +47,7 @@ const backend=(()=>{
    if(put.length||prior.size||order.some((id,i)=>id!==a[k][i]?.id))changes[k]={put,remove:[...prior.keys()],order}
   }
   if(JSON.stringify(a.budget)!==JSON.stringify(b.budget))changes.budget=b.budget
+  if(JSON.stringify(a.look)!==JSON.stringify(b.look))changes.look=b.look
   if(JSON.stringify(a.prefs)!==JSON.stringify(b.prefs))changes.prefs=b.prefs
   return changes
  }

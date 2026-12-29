@@ -50,7 +50,7 @@ async function auth(){
 }
 const navItems={homebase:['Tổng quan','LayoutDashboard'],cal:['Lịch trình','CalendarDays'],list:['Công việc','ListTodo'],goals:['Mục tiêu','Target'],growth:['Rèn luyện','Flame'],finance:['Tài chính','Wallet'],notes:['Ghi chú','NotebookPen'],docs:['Tài liệu','FolderClosed']}
 function enter(d,s){
- lastChange=null;resetGrowth();dayFocus='';wideAgenda=false;goalSlice='all';taskLayout='board';showCash=true;vaultType='all';lastSection=''
+ lastChange=null;lookDraft=null;giftDraft=null;resetGrowth();dayFocus='';wideAgenda=false;goalSlice='all';taskLayout='board';showCash=true;vaultType='all';lastSection=''
 
  stopNote();noteFilter='all';noteQuery='';closeModal();if(sound)toggleSound();cancelAnimationFrame(frame);sceneWatch?.disconnect();scrollWatch?.disconnect();stopJourney()
  ai=null;invalidateAI()
@@ -67,9 +67,10 @@ function enter(d,s){
   })
  }
  window.scrollTo({top:0,behavior:'instant'});render()
+ pendingGift().catch(error)
 }
 function leave(){
  if(busy)throw Error('Vui lòng chờ lưu xong.')
  lastChange=null;resetGrowth();clearAlerts();stopNote();noteQuery='';noteFilter='all';ai=null;invalidateAI();resetQuick();query='';data=null;session=null;closeModal();$('#toast').textContent='';$('#toast').classList.remove('show');$('#files').value='';$('#backup').value=''
- view='';homepage();window.scrollTo({top:0,behavior:'instant'})
+ applyLook();lookDraft=null;giftDraft=null;startPicks.clear();view='';homepage();window.scrollTo({top:0,behavior:'instant'})
 }

@@ -3,11 +3,12 @@ const order=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))
 const byFilter=e=>filter==='all'||filter===e.type
 const feedEvents=(from,to)=>data.feeds.flatMap(f=>f.hidden?[]:occurrencesIn(f.items,from,to).map(e=>({...e,feed:f.id,color:f.color,done:false,type:'work',label:f.name,go:'feedEvent:'+f.id+':'+f.items.findIndex(x=>x.src===e.src)+'@'+e.date})))
 // Classes and payment dates. They link to their own page instead of the event form.
-const planned=(from,to)=>[...(data.prefs.classes===false?[]:classEvents(data,from,to)),...(data.prefs.dues===false?[]:dueEvents(data,from,to))]
+const planned=(from,to)=>[...(data.prefs.classes===false?[]:classEvents(data,from,to)),...(data.prefs.dues===false?[]:dueEvents(data,from,to)),...(data.prefs.moments===false?[]:momentEvents(data,from,to))]
 // Calendar views include subscribed calendars. Work lists only contain the user's own items.
 const getEvents=(from,to)=>[...occurrencesIn(data.events,from,to).filter(byFilter),...planned(from,to).filter(byFilter),...(filter==='all'?feedEvents(from,to):[])].sort(order)
 const myWork=()=>workItems(data.events,today()).sort(order)
 const evRef=e=>e.id+(e.origin?':'+e.date:'')
+const chipRank=e=>e.special?0:e.go&&!e.due?2:1
 const evAct=e=>e.go||'event:'+evRef(e),evLabel=e=>e.label?clean(e.label):kinds[e.type]
 const filtered=()=>`<div class="filters">${Object.entries({all:'Tất cả',...kinds}).map(([k,n])=>button('filter:'+k,`${k==='all'?'':`<i class="dot ${k}"></i>`}${n}`,'',filter===k?'active':'')).join('')}</div>`
 function evRow(e,showDate=false){
@@ -62,7 +63,7 @@ function calendar(){
  const monthgrid=`<div class="monthboard">${dayNames.map((d,i)=>`<div class="dowbar"><span>${d}</span><b>${i===6?'CN':'T'+(i+2)}</b></div>`).join('')}
  ${dates.map(d=>{
   // Two chips fit in a month cell, so classes give way to the user's own plans.
-  const items=ev.filter(x=>x.date===d).sort((a,b)=>Number(!!a.go&&!a.due)-Number(!!b.go&&!b.due))
+  const items=ev.filter(x=>x.date===d).sort((a,b)=>chipRank(a)-chipRank(b))
   return `<div class="datecell dropday ${d===t?'toDay':''} ${d===selected?'onDay':''} ${month(d)!==month(selected)?'dim':''}" data-dropday="${d}"><button class="daynum" aria-label="Xem ngày ${vnDate(d)}${showLunar()?', âm lịch '+lunarText(d):''}" data-do="select:${d}"><b>${day(d)}</b>${showLunar()?`<em class="${/^(1\/|15$)/.test(lunarShort(d))?'full':''}">${lunarShort(d)}</em>`:''}</button>
    ${ib('slot:'+d,'Plus','Thêm lịch '+vnDate(d),'flat celladd')}<div class="dateev">${holidayTag(d)}${items.slice(0,2).map(e=>plannerChip(e)).join('')}${items.length>2?button('select:'+d,'+'+(items.length-2)+' mục','','evmore'):''}</div></div>`
  }).join('')}</div>`

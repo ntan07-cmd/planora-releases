@@ -9,7 +9,7 @@ const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toStrin
 const sum=(a,f=o=>o.amount)=>a.reduce((n,x)=>n+f(x),0)
 const money=v=>Math.round(v).toLocaleString('vi-VN')+' ₫'
 const roots=[['company','Công ty','Building2'],['personal','Cá nhân','UserRound'],['code','Code','FileCode'],['study','Học tập','GraduationCap']]
-function emptyData(){return {habits:[],sessions:[],cards:[],feeds:[],wallets:[],cats:[],courses:[],moods:[],prefs:{},notes:[],events:[],goals:[],transactions:[],bills:[],debts:[],docs:[],budget:{day:0,ratio:50},start:today(),folders:roots.map(([id,name])=>({id,name,parent:''}))}}
+function emptyData(){return {habits:[],sessions:[],cards:[],feeds:[],wallets:[],cats:[],courses:[],moods:[],moments:[],gifts:[],look:{},prefs:{},notes:[],events:[],goals:[],transactions:[],bills:[],debts:[],docs:[],budget:{day:0,ratio:50},start:today(),folders:roots.map(([id,name])=>({id,name,parent:''}))}}
 function sample(){
  const t=today(),data=emptyData()
  data.events=[[-8,'Nộp bài thực hành','study','09:00'],[-6,'Lên ý tưởng portfolio','work','14:00'],[-2,'Đọc tài liệu React','task','10:00'],[-1,'Hoàn thiện bản thiết kế','work','15:00'],[0,'Họp nhóm dự án','work','08:30'],[0,'Ôn tập Cơ sở dữ liệu','study','14:00'],[0,'Cập nhật portfolio','task','19:30'],[1,'Thi Mạng máy tính','exam','07:30'],[2,'Kiểm thử giao diện','work','15:00'],[4,'Tổng kết tuần','task','17:00'],[6,'Thi Lập trình web','exam','09:00'],[9,'Gửi báo cáo dự án','work','10:30']].map(([offset,name,type,time],i)=>({id:uid(),date:plus(t,offset),name,type,time,done:i<5,priority:type==='exam'?'high':'normal',note:type==='exam'?'Mang thẻ sinh viên và bút.':''}))
@@ -25,6 +25,7 @@ function sample(){
  data.events.push({id:uid(),name:'Tập thể dục',type:'task',date:plus(t,-dow(t)-14),time:'06:00',until:'06:45',priority:'normal',done:false,note:'',repeat:{unit:'week',every:1,days:[0,2,4]},doneOn:Array.from({length:14},(_,i)=>plus(t,-i-1)).filter(d=>[0,2,4].includes(dow(d))).slice(0,-1)},
   {id:uid(),name:'Đi lễ rằm',type:'task',date:nextLunar(15,0,plus(t,-20)),time:'',until:'',priority:'normal',done:false,note:'',repeat:{unit:'lunarMonth',every:1},doneOn:[nextLunar(15,0,plus(t,-20))].filter(d=>d<t)},
   {id:uid(),name:'Chuẩn bị buổi thuyết trình',type:'work',date:plus(t,1),time:'14:00',until:'15:30',priority:'high',done:false,note:'',steps:[{text:'Chốt dàn ý',done:true},{text:'Làm slide',done:false},{text:'Tập nói một lần',done:false}]})
+ data.moments=[['Sinh nhật mẹ',plus(t,12-365*52),'yearly',true,'#cf4d7c','Cake'],['Ngày bắt đầu làm nghề',plus(t,-988),'since',false,'#3f83d0','Star'],['Thi chứng chỉ tiếng Anh',plus(t,46),'once',false,'#c9902d','GraduationCap']].map(([name,date,kind,lunar,color,icon])=>({id:uid(),name,date,kind,lunar,color,icon,note:''}))
  data.goals[0].steps=[['Chọn ba dự án',true],['Viết mô tả',true],['Thiết kế giao diện',true],['Đưa lên mạng',false]].map(([text,done])=>({text,done}))
  const logs=(goal,miss,days)=>Object.fromEntries(Array.from({length:120},(_,i)=>[plus(t,-i-1),(i*7+miss)%miss===3?0:goal]).filter(([d,n])=>n&&(!days.length||days.includes(dow(d)))))
  data.habits=[['Uống nước',8,'ly','#2f9aa0',[],17,5],['Đọc sách',20,'trang','#8a6ccb',[],9,0],['Học từ vựng',10,'từ','#d9603b',[0,1,2,3,4],19,10]].map(([name,goal,unit,color,days,miss,now])=>({id:uid(),name,goal,unit,color,days,time:'',date:plus(t,-120),log:{...logs(goal,miss,days),...(now?{[t]:now}:{})}}))
@@ -149,6 +150,7 @@ function checkedWorkspace(d){
  if(d.notes===undefined)d.notes=[]
  upgradeWorkspace(d)
  checkPrefs(d.prefs,v=>v||invalid())
+ if(!lookOk(d.look)||d.gifts.length>12)invalid()
  for(const field of ['notes','folders','docs','transactions','debts','bills','goals','events',...extraGroups]){
   if(!Array.isArray(d[field]))invalid()
   for(const x of d[field]){

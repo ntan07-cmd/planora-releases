@@ -54,7 +54,7 @@ export class Vault{
   let catalog
   try{catalog=json(unseal(key,head.catalog,'catalog/'+head.rev))}
   catch{throw new Problem(401,'Sai mật khẩu hoặc kho dữ liệu không mở được.')}
-  const d={start:catalog.start,budget:catalog.budget,prefs:catalog.prefs||{}}
+  const d={start:catalog.start,budget:catalog.budget,prefs:catalog.prefs||{},look:catalog.look||{}}
   const table=new Map(this.q.list.all().map(o=>[o.id,o]))
   for(const k of groups){
    d[k]=(catalog[k]||[]).map(id=>{
@@ -68,7 +68,7 @@ export class Vault{
   return validate(d)
  }
  write(key,salt,rev,d,previous,files,encrypted=false){
-  const catalog={start:d.start,budget:d.budget,prefs:d.prefs||{}}
+  const catalog={start:d.start,budget:d.budget,prefs:d.prefs||{},look:d.look||{}}
   if(!previous)this.db.exec('DELETE FROM records')
   for(const k of groups){
    const ids=new Set(d[k].map(x=>x.id))

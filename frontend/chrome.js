@@ -6,7 +6,8 @@ const labelsSmall={homebase:'Chính',cal:'Lịch',list:'Việc',goals:'Mục ti�
 const launchKinds=[
  ['newslot','Lịch làm việc','CalendarPlus','#477fee'],['newtodo','Công việc','ListChecks','#d67a3e'],['goal','Mục tiêu','Target','#895fce'],['habit','Thói quen','Flame','#d9603b'],
  ['txn:income','Khoản thu','TrendingUp','#159674'],['txn:expense','Khoản chi','ReceiptText','#df6747'],['note','Ghi chú','NotebookPen','#d19435'],
- ['newchart','Sơ đồ','Workflow','#3d8ab9'],['cards','Thẻ ôn tập','GalleryHorizontalEnd','#7a68c9'],['addfile','Tải tệp lên','Upload','#0d9aa0']
+ ['newchart','Sơ đồ','Workflow','#3d8ab9'],['cards','Thẻ ôn tập','GalleryHorizontalEnd','#7a68c9'],['addfile','Tải tệp lên','Upload','#0d9aa0'],
+ ['moment','Ngày đặc biệt','Heart','#cf4d7c'],['journal','Nhật ký','BookHeart','#c2557f']
 ]
 const circleIcon=(ico,color='var(--accent)',size=19)=>`<span class="accentGlyph" style="--chip:${color}">${I(ico,size)}</span>`
 const glyphHead=(i,title,color)=>`<span class="glyphTitle">${circleIcon(i,color)}${title}</span>`
@@ -25,14 +26,14 @@ function popTrigger(name,body,title,cls){
 function chromeHeader(){
  const unread=notifier().length
  return `<header class="wtop"><div class="wnav">
-  <button class="brand" data-do="nav:homebase" aria-label="Minh An">${logo}<b>Minh An</b></button>
-  <nav aria-label="Khu vực cá nhân">${Object.entries(navItems).map(([k,[name,icon]])=>button('nav:'+k,`<span>${name}</span><small>${labelsSmall[k]}</small>`,icon,k===view?'active':'',`aria-label="${name}" title="${name}" ${k===view?'aria-current="page"':''}`)).join('')}</nav>
+  <button class="brand" data-do="nav:homebase" aria-label="${clean(fullName())}">${logo}<b>${clean(fullName())}</b></button>
+  <nav aria-label="Khu vực cá nhân">${navList().map(k=>[k,navItems[k]]).map(([k,[name,icon]])=>button('nav:'+k,`<span>${name}</span><small>${labelsSmall[k]}</small>`,icon,k===view?'active':'',`aria-label="${name}" title="${name}" ${k===view?'aria-current="page"':''}`)).join('')}</nav>
   <div class="commandBar">
    ${focusPill()}
    ${button('search','<kbd>⌘ K</kbd>','Search','cmdSearch','title="Tìm nhanh (⌘ K)" aria-label="Tìm nhanh (⌘ K)"')}
    ${popTrigger('create',I('Plus'),'Tạo nhanh','fastNew')}
    <i></i>${themeBtn()}${popTrigger('bell',I('Bell')+(unread?'<b></b>':''),'Nhắc việc','alertKey')}
-   ${popTrigger('profile',`<span class="profileArt">${profileArt()}</span>${I('ChevronDown',15)}`,'Tài khoản và cài đặt','profileKey')}
+   ${popTrigger('profile',`<span class="profileArt">${faceArt()}</span>${I('ChevronDown',15)}`,'Tài khoản và cài đặt','profileKey')}
   </div>
  </div></header>`
 }
@@ -64,8 +65,8 @@ function togglePop(key,b){
  const line=(action,icon,title,sub='',cl='')=>button(action,`<span>${title}${sub?'<small>'+sub+'</small>':''}</span>${I('ChevronRight',15)}`,icon,'popLine '+cl)
  if(key==='create')box.innerHTML=`<h3>Tạo nhanh</h3><div class="newGrid">${launchKinds.map(([k,n,i,c])=>button(k,circleIcon(i,c)+n,'','newTile')).join('')}</div>`
  if(key==='profile')box.innerHTML=`<div class="accountInfo">${circleIcon('UserRound','var(--green)',22)}<div><b>Minh An</b><small>${session.demo?'Bản dùng thử · Dữ liệu mẫu':'Không gian cá nhân'}</small></div></div>
-  ${line('settings','Settings2','Cài đặt') }${line('ai','Sparkles','Cấu hình trợ lý AI')}
-  ${line('prefs','BellRing','Nhắc việc và lịch')}
+  ${line('look','Palette','Giao diện')}${line('settings','Settings2','Cài đặt') }${line('ai','Sparkles','Cấu hình trợ lý AI')}
+  ${line('prefs','BellRing','Nhắc việc và lịch')}${line('guide','BookOpen','Hướng dẫn nhanh')}
   ${!session.demo?line('export','Database','Sao lưu kèm tệp'):''}
   <hr>${line('leave','LogOut',session.demo?'Thoát bản dùng thử':'Đăng xuất','','danger')}`
  if(key==='bell'){
@@ -93,7 +94,7 @@ document.addEventListener('keydown',e=>{
 })
 function sectionHeading(){
  if(view==='homebase')return ''
- const [name,icon]=navItems[view]
+ const [name,icon]=navItems[view]||lookPage()
  let sub,act
  if(view==='cal'){
   sub=dateLong(selected)+' · '+selected.slice(0,4)
@@ -112,6 +113,8 @@ function sectionHeading(){
  }else if(view==='notes'){
   sub='Ghi chép và sơ đồ'
   act=button('noteTemplate','Dùng mẫu','LayoutList')+button('newchart','Vẽ sơ đồ','Workflow')+primary('note','Viết mới','SquarePen')
+ }else if(view==='look'){
+  ;[sub,act]=lookHeading()
  }else if(view==='docs'){
   sub=data.docs.length+' tệp · '+sizeText(sum(data.docs,f=>f.size))
   act=button('folder','Thư mục mới','FolderPlus')+primary('upload','Tải tệp lên','Upload')
@@ -122,7 +125,7 @@ function sectionHeading(){
 function settings(){
  const demo=session.demo
  dialog('Cài đặt',`<div class="profileLine">${circleIcon('UserRound','var(--green)',24)}<div><b>Minh An</b><small>${demo?'Đang dùng thử · Dữ liệu mẫu sẽ được xóa khi thoát':'Dữ liệu mã hóa trong trình duyệt này'}</small></div></div>
- <section class="configGroup"><h3>Giao diện</h3><div class="spread"><div class="row">${I(night?'Moon':'Sun')} Chế độ ${night?'tối':'sáng'}</div>${button('appearance',night?'Dùng giao diện sáng':'Dùng giao diện tối',night?'Sun':'Moon')}</div></section>
+ <section class="configGroup"><h3>Giao diện</h3><div class="spread"><div class="row">${I(night?'Moon':'Sun')} Chế độ ${night?'tối':'sáng'}</div>${button('appearance',night?'Dùng giao diện sáng':'Dùng giao diện tối',night?'Sun':'Moon')}</div>${button('look',`<span>Màu, ảnh và cách sắp xếp<small>Chỉnh cho bạn hoặc soạn tặng người khác</small></span>${I('ChevronRight',16)}`,'Palette','popLine')}</section>
  <section class="configGroup"><h3>Nhắc việc & lịch</h3>
  ${button('prefs',`<span>Nhắc việc và ngày âm<small>${data.prefs.remind===false?'Đang tắt nhắc việc':'Nhắc trước '+(data.prefs.lead??10)+' phút · '+(showLunar()?'Hiện ngày âm':'Ẩn ngày âm')}</small></span>${I('ChevronRight',16)}`,'BellRing','popLine')}
  ${button('calendars',`<span>Lịch liên kết<small>${data.feeds.length?data.feeds.length+' lịch đang theo dõi':'Google, Outlook, Apple và tệp .ics'}</small></span>${I('ChevronRight',16)}`,'CalendarRange','popLine')}</section>

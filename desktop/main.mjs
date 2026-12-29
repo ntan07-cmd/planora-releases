@@ -8,8 +8,8 @@ import {storage} from './data.mjs'
 import {channelInfo,paths} from './channels.mjs'
 import {release,devBuilds} from './releases.mjs'
 import {join} from 'node:path'
-import {readProfile} from './profile.mjs'
-import {mkdirSync,existsSync,readFileSync,writeFileSync} from 'node:fs'
+import {readProfile,readWelcome} from './profile.mjs'
+import {mkdirSync,existsSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 import {randomUUID,randomBytes} from 'node:crypto'
 import {execFile} from 'node:child_process'
 import {once} from 'node:events'
@@ -254,6 +254,14 @@ async function boot(){
   const {night,season,flower}=value
   if(typeof night==='boolean'&&['spring','summer','autumn','winter'].includes(season)&&['apricot','peach'].includes(flower))
    writeFileSync(skinPath,JSON.stringify({night,season,flower}),{mode:0o600})
+ })
+ const lookPath=join(dir,'look.json')
+ guard('look',value=>{
+  if(value===undefined)try{return readWelcome(JSON.parse(readFileSync(lookPath,'utf8')))}catch{return null}
+  if(value===null){rmSync(lookPath,{force:true});return null}
+  const next=readWelcome(value)
+  writeFileSync(lookPath,JSON.stringify(next),{mode:0o600})
+  return next
  })
  guard('lock',()=>{alerts.lock();server.lock();return true})
  guard('alerts',list=>alerts.set(list))

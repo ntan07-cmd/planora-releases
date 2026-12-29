@@ -3,12 +3,13 @@ async function act(action,b,e){
  let [op,id,ref]=action.split(':')
  if(op==='menuPop')return togglePop(id,b)
  if(session)hidePop()
- if(liveNote&&['assistantEntry','nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance','habit','cards','growTab','focusOn','statement','noteTemplate','cardsAdd','reviewNote','course','courseMarks','journal','study'].includes(op)){
+ if(liveNote&&['assistantEntry','nav','note','newchart','leave','settings','search','restore','export','newslot','newtodo','txn','event','ai','goal','addfile','appearance','habit','cards','growTab','focusOn','statement','noteTemplate','cardsAdd','reviewNote','course','courseMarks','journal','study','look','lookTab','gift','packOpen','moments','moment','guide'].includes(op)){
   await flushNote()
-  if(['leave','nav','addfile','cards','growTab','focusOn','statement'].includes(op))stopNote()
+  if(['leave','nav','look','lookTab','gift','addfile','cards','growTab','focusOn','statement'].includes(op))stopNote()
  }
  if(session&&growOps.has(op))return growAct(op,id,ref)
  if(session&&studyOps.has(op))return studyAct(op,id,ref)
+ if(lookOps.has(op)&&(session||op==='packOpen'))return lookAct(op,id,ref)
  if(session&&calendarOps.has(op))return calendarAct(op,id,ref,action)
  switch(op){
  case 'undoLast':return undoLast()
@@ -152,7 +153,7 @@ $('#backup').onchange=e=>{
 }
 window.addEventListener('dragover',e=>{e.preventDefault();$('.dropzone')?.classList.add('drag')})
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('.dropzone')?.classList.remove('drag')})
-window.addEventListener('drop',e=>{e.preventDefault();$('.dropzone')?.classList.remove('drag');if(!document.querySelector('dialog[open]'))upload([...e.dataTransfer.files]).catch(error)})
+window.addEventListener('drop',e=>{e.preventDefault();$('.dropzone')?.classList.remove('drag');if(document.querySelector('dialog[open]'))return;const pack=[...e.dataTransfer.files].find(isPack);if(pack)openPack(pack).catch(error);else upload([...e.dataTransfer.files]).catch(error)})
 document.addEventListener('keydown',e=>{
  if(session&&lastChange&&(e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!document.querySelector('dialog[open]')&&!e.target.closest('[contenteditable],textarea,input')){e.preventDefault();undoLast().catch(error)}
 })

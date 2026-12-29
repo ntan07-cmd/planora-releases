@@ -58,15 +58,17 @@ function choosePage(){
  input.click()
 }
 function windowsHome(){
+ const l=welcomeLook?.show||{},name=l.name||''
  document.body.className='planora-home';document.title='Planora'
+ applyLook(l)
  paintTheme()
  root.innerHTML=`<main class="pl-shell"><header><div>${logo}Planora</div><div>${themeBtn()}${button('login',known?'Đăng nhập':'Bắt đầu','LockKeyhole','btn primary')}</div></header>
- ${activated?'':`<section class="pl-welcome"><div class="pl-field"></div>
- <div class="pl-copy"><h1>${known?'Chào mừng trở lại':'Một nơi cho mọi việc của bạn'}</h1>
- <p>Lịch, công việc, tài chính, ghi chú và thói quen. Tất cả được mã hóa và nằm trên máy của bạn.</p>
+ ${activated?'':`<section class="pl-welcome ${name||l.accent||l.cover?'pl-own':''}"><div class="pl-field"></div>
+ <div class="pl-copy">${welcomeLook?.pack?`<span class="pl-gift">${I('Gift',16)}${welcomeLook.pack.from?'Quà từ '+clean(welcomeLook.pack.from):'Giao diện dành riêng cho bạn'}</span>`:''}<h1>${name?clean(helloWord(l))+' '+clean(name):known?'Chào mừng trở lại':'Một nơi cho mọi việc của bạn'}</h1>
+ <p>${l.line?clean(l.line):'Lịch, công việc, tài chính, ghi chú và thói quen. Tất cả được mã hóa và nằm trên máy của bạn.'}</p>
  <div class="pl-acts">${button('login',known?'Đăng nhập':'Tạo tài khoản','ArrowRight','pl-main')}${button('demo','Xem thử với dữ liệu mẫu','Play','pl-second')}</div>
- <button class="pl-tip" data-do="homepage-file">${I('Upload',14)} Hoặc kéo thả tệp HTML để dùng trang chủ riêng</button></div>
- <div class="pl-tiles" aria-hidden="true">${[['CalendarDays','#316ad2','Lịch có ngày âm','Lặp lại, nhắc việc, lịch Google'],['Wallet','#0b795f','Tiền bạc rõ ràng','Danh mục, ví, vay mượn'],['Flame','#c4532f','Giữ nhịp mỗi ngày','Thói quen và giờ tập trung'],['GalleryHorizontalEnd','#7a68c9','Nhớ lâu hơn','Thẻ ôn lặp lại ngắt quãng'],['NotebookPen','#a86017','Ghi chú liên kết','Mẫu, sơ đồ, tệp đính kèm'],['Sparkles','#12788f','Ghi bằng một câu','“Mai họp nhóm lúc 9h”']].map(([i,c,t,p])=>`<div style="--hue:${c}"><span>${I(i,20)}</span><b>${t}</b><small>${p}</small></div>`).join('')}</div>
+ <button class="pl-tip" data-do="packOpen">${I('Gift',14)} Có tệp .planora được tặng? Kéo vào đây hoặc bấm để chọn</button></div>
+ ${l.scene==='cover'&&l.cover?`<div class="pl-cover" ${coverStyle(l)}></div>`:`<div class="pl-tiles" aria-hidden="true">${[['CalendarDays','#316ad2','Lịch có ngày âm','Lặp lại, nhắc việc, lịch Google'],['Wallet','#0b795f','Tiền bạc rõ ràng','Danh mục, ví, vay mượn'],['Flame','#c4532f','Giữ nhịp mỗi ngày','Thói quen và giờ tập trung'],['GalleryHorizontalEnd','#7a68c9','Nhớ lâu hơn','Thẻ ôn lặp lại ngắt quãng'],['NotebookPen','#a86017','Ghi chú liên kết','Mẫu, sơ đồ, tệp đính kèm'],['Sparkles','#12788f','Ghi bằng một câu','“Mai họp nhóm lúc 9h”']].map(([i,c,t,p])=>`<div style="--hue:${c}"><span>${I(i,20)}</span><b>${t}</b><small>${p}</small></div>`).join('')}</div>`}
  </section>`}</main>`
  syncHome()
 }
@@ -77,7 +79,7 @@ function syncHome(){
  new MutationObserver(syncHome).observe(modal,{attributes:true,attributeFilter:['open']})
  new MutationObserver(syncHome).observe(document.body,{attributes:true,attributeFilter:['class']})
  window.addEventListener('drop',e=>{
-  if(session||activated||modal.open)return
+  if(session||activated||modal.open||[...e.dataTransfer.files].some(isPack))return
   e.preventDefault();e.stopImmediatePropagation()
   if(e.dataTransfer.files.length!==1)return toast('Chọn một trang HTML.')
   installPage(e.dataTransfer.files[0]).catch(error)
@@ -89,6 +91,7 @@ async function bootPlanora(){
  if(Object.hasOwn(seasons,prefs.season))season=prefs.season
  if(['apricot','peach'].includes(prefs.flower))flower=prefs.flower
  activated=await desk.hasHome()
+ welcomeLook=await desk.look?.()??null
  known=await backend.status().catch(()=>false)
  if(activated)islandProfile=await desk.profile?.()
  homepage()
